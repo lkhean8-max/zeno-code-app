@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ZENO-CODE</string>
+    <string name="title_activity_main">ZENO-CODE</string>
+    <string name="package_name">com.fujizeno.zenocode</string>
+    <string name="custom_url_scheme">com.fujizeno.zenocode</string>
+</resources>

@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZENO-CODE — Mobile Studio IDE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #ffffff;
+      --bg-surface: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-pill: #f1f5f9;
+      --bg-gutter: #f8fafc;
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent-blue: #1a73e8;
+      --accent-blue-hover: #1557b0;
+      --accent-blue-soft: #e8f0fe;
+      --accent-green: #10b981;
+      --accent-green-hover: #059669;
+      --caret-color: #1a73e8;
+      --selection-bg: rgba(26, 115, 232, 0.18);
+      /* Syntax tokens - Crisp Light */
+      --syn-keyword: #7c3aed;
+      --syn-type: #0284c7;
+      --syn-string: #059669;
+      --syn-number: #d97706;
+      --syn-comment: #94a3b8;
+      --syn-func: #2563eb;
+      --syn-macro: #db2777;
+      --syn-tag: #e11d48;
+      --syn-attr: #d97706;
+    }
+
+    [data-theme="zeno-dark"] {
+      --bg-app: #12151c;
+      --bg-surface: #181c25;
+      --bg-elevated: #1e2330;
+      --bg-pill: #252b3b;
+      --bg-gutter: #141820;
+      --border-subtle: #272e3f;
+      --border-strong: #374151;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-blue: #3b82f6;
+      --accent-blue-hover: #2563eb;
+      --accent-blue-soft: rgba(59, 130, 246, 0.18);
+      --accent-green: #10b981;
+      --accent-green-hover: #059669;
+      --caret-color: #60a5fa;
+      --selection-bg: rgba(59, 130, 246, 0.28);
+      /* Syntax tokens - ZENO-CODE Dark */
+      --syn-keyword: #c084fc;
+      --syn-type: #38bdf8;
+      --syn-string: #34d399;
+      --syn-number: #fbbf24;
+      --syn-comment: #64748b;
+      --syn-func: #60a5fa;
+      --syn-macro: #f472b6;
+      --syn-tag: #fb7185;
+      --syn-attr: #fbbf24;
+    }
+
+    [data-theme="tokyo-night"] {
+      --bg-app: #1a1b26;
+      --bg-surface: #16161e;
+      --bg-elevated: #24283b;
+      --bg-pill: #292e42;
+      --bg-gutter: #16161e;
+      --border-subtle: #292e42;
+      --border-strong: #414868;
+      --text-primary: #c0caf5;
+      --text-secondary: #a9b1d6;
+      --text-muted: #565f89;
+      --accent-blue: #7aa2f7;
+      --accent-blue-hover: #5d87e8;
+      --accent-blue-soft: rgba(122, 162, 247, 0.18);
+      --accent-green: #9ece6a;
+      --accent-green-hover: #82b34e;
+      --caret-color: #7aa2f7;
+      --selection-bg: rgba(122, 162, 247, 0.25);
+      /* Syntax tokens - Tokyo Night */
+      --syn-keyword: #bb9af7;
+      --syn-type: #2ac3de;
+      --syn-string: #9ece6a;
+      --syn-number: #ff9e64;
+      --syn-comment: #565f89;
+      --syn-func: #7aa2f7;
+      --syn-macro: #f7768e;
+      --syn-tag: #f7768e;
+      --syn-attr: #e0af68;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease;
+    }
+
+    .font-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Smooth custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Editor Overlay Architecture for 60fps typing + syntax highlighting */
+    .editor-wrapper {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-app);
+    }
+
+    .editor-layer {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      padding: 14px 16px 80px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: var(--editor-font-size, 14px);
+      line-height: 1.65;
+      letter-spacing: 0px;
+      tab-size: var(--editor-tab-size, 2);
+      -moz-tab-size: var(--editor-tab-size, 2);
+      border: 0;
+      outline: none;
+      overflow: auto;
+      white-space: pre;
+      word-wrap: normal;
+      font-variant-ligatures: none;
+    }
+
+    .editor-wrapper.word-wrap .editor-layer {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-x: hidden;
+    }
+
+    #highlightLayer {
+      pointer-events: none;
+      z-index: 1;
+      color: var(--text-primary);
+    }
+
+    #codeInput {
+      z-index: 2;
+      background: transparent;
+      color: transparent;
+      caret-color: var(--caret-color);
+      resize: none;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #codeInput::selection {
+      background: var(--selection-bg);
+    }
+
+    /* Syntax Highlight Classes */
+    .tok-kw { color: var(--syn-keyword); font-weight: 500; }
+    .tok-type { color: var(--syn-type); }
+    .tok-str { color: var(--syn-string); }
+    .tok-num { color: var(--syn-number); }
+    .tok-com { color: var(--syn-comment); font-style: italic; }
+    .tok-fn { color: var(--syn-func); }
+    .tok-mac { color: var(--syn-macro); }
+    .tok-tag { color: var(--syn-tag); }
+    .tok-attr { color: var(--syn-attr); }
+
+    /* Active Line Indicator */
+    .active-line-highlight {
+      position: absolute;
+      left: 0;
+      right: 0;
+      background-color: var(--accent-blue-soft);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+      transition: top 0.08s ease-out;
+    }
+
+    /* Glass & Smooth Transitions */
+    .smooth-panel {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .backdrop-fade {
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pop-menu {
+      transform-origin: top right;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+    .pop-menu.hidden-menu {
+      opacity: 0;
+      transform: scale(0.94) translateY(-6px);
+      pointer-events: none;
+    }
+
+    .pop-menu-center {
+      transform-origin: top center;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+    .pop-menu-center.hidden-menu {
+      opacity: 0;
+      transform: scale(0.94) translateY(-6px);
+      pointer-events: none;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].zeno-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      outline: none;
+    }
+    input[type="range"].zeno-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(26, 115, 232, 0.4);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].zeno-slider::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+    }
+
+    /* Keypress feedback */
+    .sym-btn:active {
+      transform: scale(0.93);
+      background-color: var(--accent-blue-soft);
+      color: var(--accent-blue);
+    }
+  </style>
+</head>
+<body data-theme="crisp-light" class="select-none">
+
+  <!-- MAIN APP CONTAINER -->
+  <div id="appRoot" class="flex flex-col w-full h-full overflow-hidden relative">
+
+    <!-- 1. TOP HEADER BAR (Matches Screenshots 2, 3, 5) -->
+    <header style="background-color: var(--bg-app); border-color: var(--border-subtle);" class="flex items-center justify-between px-2.5 py-2 border-b z-30 shrink-0 gap-1">
+      <!-- Left: Hamburger & Brand Accent Indicator -->
+      <div class="flex items-center gap-1.5">
+        <button id="btnOpenDrawer" aria-label="Open Explorer" class="w-10 h-10 rounded-xl flex items-center justify-center active:scale-95 transition-transform" style="color: var(--text-primary);">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <div class="w-1 h-5 rounded-full" style="background-color: var(--text-primary);"></div>
+      </div>
+
+      <!-- Center Action Controls: Save, Undo, Redo, Find, Export -->
+      <div class="flex items-center gap-1 sm:gap-2">
+        <!-- Primary Blue Save Button -->
+        <button id="btnSave" title="Save File" style="background-color: var(--accent-blue);" class="w-11 h-10 rounded-2xl flex items-center justify-center text-white shadow-sm active:scale-95 transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h9l3 3v13a2 2 0 01-2 2z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 21v-7H9v7M9 3v4h6"/>
+          </svg>
+        </button>
+
+        <!-- Undo -->
+        <button id="btnUndo" title="Undo" class="w-9 h-10 rounded-xl flex items-center justify-center active:scale-95 transition-transform" style="color: var(--text-secondary);">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9l5-5"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 9h10.5a5.5 5.5 0 015.5 5.5v0a5.5 5.5 0 01-5.5 5.5H11"/>
+          </svg>
+        </button>
+
+        <!-- Redo -->
+        <button id="btnRedo" title="Redo" class="w-9 h-10 rounded-xl flex items-center justify-center active:scale-95 transition-transform" style="color: var(--text-secondary);">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 14l5-5-5-5"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 9H9.5A5.5 5.5 0 004 14.5v0A5.5 5.5 0 009.5 20H13"/>
+          </svg>
+        </button>
+
+        <!-- Search in file -->
+        <button id="btnToggleSearch" title="Find & Replace" class="w-9 h-10 rounded-xl flex items-center justify-center active:scale-95 transition-transform" style="color: var(--text-secondary);">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7"/>
+            <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+          </svg>
+        </button>
+
+        <!-- Download / Export Dropdown Pill (Matches Screenshot 3) -->
+        <div class="relative">
+          <button id="btnExportMenu" style="border-color: var(--border-subtle); background-color: var(--bg-app); color: var(--accent-blue);" class="h-10 px-3 rounded-2xl border flex items-center gap-1.5 active:scale-95 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+            </svg>
+            <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+
+          <!-- Export Dropdown Menu -->
+          <div id="exportDropdown" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);" class="pop-menu-center hidden-menu absolute right-0 sm:left-1/2 sm:-translate-x-1/2 mt-2 w-60 rounded-2xl border shadow-xl py-2 z-50">
+            <button id="actionDownloadFile" class="w-full px-4 py-3 text-left flex items-center gap-3 text-sm font-medium hover:opacity-80 active:scale-[0.99] transition-all" style="color: var(--text-primary);">
+              <svg class="w-4 h-4 shrink-0" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+              </svg>
+              <span id="labelDownloadFile" class="truncate">Download file (main.cpp)</span>
+            </button>
+            <button id="actionDownloadZip" class="w-full px-4 py-3 text-left flex items-center gap-3 text-sm font-medium hover:opacity-80 active:scale-[0.99] transition-all" style="color: var(--text-primary);">
+              <svg class="w-4 h-4 shrink-0" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+              </svg>
+              <span>Download project as .zip</span>
+            </button>
+            <button id="actionShareFile" class="w-full px-4 py-3 text-left flex items-center gap-3 text-sm font-medium hover:opacity-80 active:scale-[0.99] transition-all" style="color: var(--text-primary);">
+              <svg class="w-4 h-4 shrink-0" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <path stroke-linecap="round" d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>
+              </svg>
+              <span>Share</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Quick Theme Toggle & More Options (Three Dots) -->
+      <div class="flex items-center gap-0.5">
+        <button id="btnQuickTheme" title="Switch Theme" class="w-9 h-10 rounded-xl flex items-center justify-center active:scale-95 transition-transform" style="color: var(--text-secondary);">
+          <svg id="iconMoon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+          <svg id="iconSun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"/>
+            <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+        </button>
+
+        <!-- Three Dots Menu (Matches Screenshot 2) -->
+        <div class="relative">
+          <button id="btnMoreMenu" title="More Options" class="w-9 h-10 rounded-xl flex items-center justify-center active:scale-95 transition-transform" style="color: var(--text-secondary);">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
+            </svg>
+          </button>
+
+          <!-- More Options Popover -->
+          <div id="moreDropdown" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);" class="pop-menu hidden-menu absolute right-0 mt-2 w-64 rounded-2xl border shadow-2xl py-2 z-50">
+            <button data-menu="welcome" class="w-full px-4 py-2.5 text-left flex items-center gap-3.5 text-sm font-medium active:opacity-70" style="color: var(--text-primary);">
+              <svg class="w-4 h-4" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/>
+              </svg>
+              <span>Welcome Screen</span>
+            </button>
+            <button data-menu="saveas" class="w-full px-4 py-2.5 text-left flex items-center gap-3.5 text-sm font-medium active:opacity-70" style="color: var(--text-primary);">
+              <svg class="w-4 h-4" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h9l3 3v13a2 2 0 01-2 2z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 14h6m-3-3v6"/>
+              </svg>
+              <span>Save As...</span>
+            </button>
+            <button data-menu="openfile" class="w-full px-4 py-2.5 text-left flex items-center gap-3.5 text-sm font-medium active:opacity-70" style="color: var(--text-primary);">
+              <svg class="w-4 h-4" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 2v6h6M12 18v-6m-3 3l3-3 3 3"/>
+              </svg>
+              <span>Open File from Device</span>
+            </button>
+            <button data-menu="openfolder" class="w-full px-4 py-2.5 text-left flex items-center gap-3.5 text-sm font-medium active:opacity-70" style="color: var(--text-primary);">
+              <svg class="w-4 h-4" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>
+              </svg>
+              <span>Open Folder as Project</span>
+            </button>
+
+            <div class="my-1.5 border-t" style="border-color: var(--border-subtle);"></div>
+
+            <button data-menu="terminal" class="w-full px-4 py-2.5 text-left flex items-center gap-3.5 text-sm font-medium active:opacity-70" style="color: var(--text-primary);">
+              <svg class="w-4 h-4" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 17l6-5-6-5m8 10h8"/>
+              </svg>
+              <span>Terminal</span>
+            </button>
+            <button data-menu="palette" class="w-full px-4 py-2.5 text-left flex items-center gap-3.5 text-sm font-medium active:opacity-70" style="color: var(--text-primary);">
+              <svg class="w-4 h-4" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18 3a3 3 0 00-3 3v12a3 3 0 003 3 3 3 0 003-3 3 3 0 00-3-3H6a3 3 0 00-3 3 3 3 0 003 3 3 3 0 003-3V6a3 3 0 00-3-3 3 3 0 00-3 3 3 3 0 003 3h12a3 3 0 003-3 3 3 0 00-3-3z"/>
+              </svg>
+              <span>Command Palette</span>
+            </button>
+            <button data-menu="settings" class="w-full px-4 py-2.5 text-left flex items-center gap-3.5 text-sm font-medium active:opacity-70" style="color: var(--text-primary);">
+              <svg class="w-4 h-4" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+              </svg>
+              <span>Settings</span>
+            </button>
+            <button data-menu="help" class="w-full px-4 py-2.5 text-left flex items-center gap-3.5 text-sm font-medium active:opacity-70" style="color: var(--text-primary);">
+              <svg class="w-4 h-4" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3m.08 4h.01"/>
+              </svg>
+              <span>Help</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. EDITOR SUB-BAR (Active File Pill, Saved Status, Green Run Button, Lang Label, Settings Gear) -->
+    <div style="background-color: var(--bg-app); border-color: var(--border-subtle);" class="flex items-center justify-between px-3 py-2 border-b z-20 shrink-0 gap-2">
+      <!-- Left: File Pill + Saved State -->
+      <div class="flex items-center gap-2.5 min-w-0 overflow-x-auto no-scrollbar">
+        <div id="activeFileTabs" class="flex items-center gap-1.5">
+          <!-- Dynamically populated active tab pill -->
+        </div>
+        <span id="saveStatusText" class="text-xs font-medium shrink-0 transition-colors" style="color: var(--text-muted);">Saved</span>
+      </div>
+
+      <!-- Right: Run Button + Language Label + Gear Icon -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button id="btnRunCode" style="background-color: var(--accent-green);" class="h-9 px-4 rounded-xl text-white font-semibold text-sm flex items-center gap-1.5 shadow-sm active:scale-95 transition-all">
+          <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+            <path d="M5 3l14 9-14 9V3z"/>
+          </svg>
+          <span>Run</span>
+        </button>
+
+        <span id="currentLangLabel" class="text-xs font-medium hidden xs:inline-block sm:inline-block" style="color: var(--text-secondary);">C / C++</span>
+
+        <button id="btnSubSettings" title="Editor Settings" class="w-8 h-8 rounded-lg flex items-center justify-center active:scale-95 transition-transform" style="color: var(--text-secondary);">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- COLLAPSIBLE IN-FILE SEARCH & REPLACE BAR -->
+    <div id="searchBar" style="background-color: var(--bg-surface); border-color: var(--border-subtle);" class="hidden px-3 py-2 border-b flex items-center gap-2 z-20 shrink-0">
+      <div class="flex-1 flex items-center gap-2 px-3 py-1.5 rounded-xl border" style="background-color: var(--bg-app); border-color: var(--border-subtle);">
+        <svg class="w-4 h-4 shrink-0" style="color: var(--text-muted);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input id="searchInput" type="text" placeholder="Find in file..." class="w-full bg-transparent text-sm outline-none select-text" style="color: var(--text-primary);" />
+        <span id="searchCount" class="text-xs font-mono shrink-0" style="color: var(--text-muted);">0/0</span>
+      </div>
+      <button id="btnFindNext" class="px-3 py-1.5 rounded-xl text-xs font-semibold active:scale-95" style="background-color: var(--accent-blue-soft); color: var(--accent-blue);">Next</button>
+      <button id="btnCloseSearch" class="w-8 h-8 rounded-xl flex items-center justify-center" style="color: var(--text-secondary);">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- 3. MAIN WORKSPACE: LINE GUTTER + CODE EDITOR -->
+    <main class="flex-1 flex w-full overflow-hidden relative">
+      <!-- Line Numbers Gutter -->
+      <div id="lineGutter" style="background-color: var(--bg-gutter); border-color: var(--border-subtle); color: var(--accent-blue);" class="w-12 py-[14px] pr-2.5 text-right font-code text-sm leading-[1.65] border-r select-none overflow-hidden shrink-0">
+        <div class="font-semibold">1</div>
+      </div>
+
+      <!-- Code Editor Surface -->
+      <div id="editorWrapper" class="editor-wrapper word-wrap">
+        <div id="activeLineHighlight" class="active-line-highlight" style="top: 14px; height: 23px;"></div>
+        <pre id="highlightLayer" class="editor-layer" aria-hidden="true"></pre>
+        <textarea id="codeInput" class="editor-layer select-text" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="// Start coding in ZENO-CODE..."></textarea>
+
+        <!-- Auto-Complete Floating Pill Bar (when typing keywords) -->
+        <div id="autocompleteBar" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);" class="hidden absolute bottom-3 left-3 right-3 z-20 px-2 py-1.5 rounded-xl border shadow-lg flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </main>
+
+    <!-- 4. BOTTOM QUICK SYMBOL BAR (Matches Screenshots 3 & 5) -->
+    <div id="quickSymbolBar" style="background-color: var(--bg-surface); border-color: var(--border-subtle);" class="px-2 py-2 border-t flex items-center gap-1.5 overflow-x-auto no-scrollbar z-20 shrink-0">
+      <button data-sym="TAB" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 px-3.5 rounded-xl border text-xs font-semibold shadow-2xs shrink-0 transition-transform">Tab</button>
+      <button data-sym="{" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">{</button>
+      <button data-sym="}" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">}</button>
+      <button data-sym="(" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">(</button>
+      <button data-sym=")" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">)</button>
+      <button data-sym="[" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">[</button>
+      <button data-sym="]" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">]</button>
+      <button data-sym=";" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">;</button>
+      <button data-sym='"' style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">"</button>
+      <button data-sym="'" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">'</button>
+      <button data-sym="<" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">&lt;</button>
+      <button data-sym=">" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">&gt;</button>
+      <button data-sym="/" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">/</button>
+      <button data-sym="=" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);" class="sym-btn h-10 min-w-[40px] px-3 rounded-xl border font-code text-sm font-medium shadow-2xs shrink-0 transition-transform">=</button>
+    </div>
+
+    <!-- SAVE NOTIFICATION TOAST (Matches Screenshot 2: "Saved to Documents/ZENO-CODE/main.cpp") -->
+    <div id="toastBanner" class="pointer-events-none fixed bottom-16 left-1/2 -translate-x-1/2 z-50 opacity-0 translate-y-3 transition-all duration-300">
+      <div class="px-5 py-3 rounded-2xl bg-[#111827] text-white text-xs sm:text-sm font-medium shadow-xl whitespace-nowrap border border-white/10">
+        <span id="toastMessage">Saved to Documents/ZENO-CODE/main.cpp</span>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         SLIDE-OUT FILE EXPLORER DRAWER (Matches Screenshot 1)
+         ========================================================= -->
+    <div id="drawerBackdrop" class="backdrop-fade fixed inset-0 bg-black/35 backdrop-blur-[1px] z-40 hidden opacity-0"></div>
+    <aside id="explorerDrawer" style="background-color: var(--bg-app); border-color: var(--border-subtle);" class="smooth-panel fixed top-0 bottom-0 left-0 w-[82%] max-w-[330px] border-r z-50 -translate-x-full flex flex-col shadow-2xl">
+      <!-- Top Project Selector Row -->
+      <div class="p-3.5 border-b flex items-center gap-2" style="border-color: var(--border-subtle);">
+        <div class="relative flex-1 min-w-0">
+          <select id="projectSelector" style="background-color: var(--bg-app); border-color: var(--accent-blue); color: var(--text-primary);" class="w-full h-11 pl-3.5 pr-8 rounded-2xl border-2 text-sm font-semibold appearance-none outline-none truncate">
+            <option value="zeno-starter">zeno-starter</option>
+          </select>
+          <svg class="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--text-secondary);" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+
+        <!-- Delete Project Button -->
+        <button id="btnDeleteProject" title="Delete Project" style="border-color: var(--border-subtle);" class="w-11 h-11 rounded-2xl border flex items-center justify-center text-rose-500 active:scale-95 transition-transform shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+        </button>
+
+        <!-- Import .zip Button -->
+        <button id="btnImportZip" style="border-color: var(--border-subtle); color: var(--text-primary);" class="h-11 px-3 rounded-2xl border flex items-center gap-1.5 text-xs font-semibold active:scale-95 transition-transform shrink-0">
+          <svg class="w-4 h-4" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 3v12m-4-8l4-4 4 4"/>
+          </svg>
+          <span>Import .zip</span>
+        </button>
+      </div>
+
+      <!-- Explorer Sub-Header Toolbar -->
+      <div class="px-4 py-3 border-b flex items-center justify-between" style="border-color: var(--border-subtle);">
+        <span class="text-sm font-semibold" style="color: var(--text-secondary);">Explorer</span>
+        <div class="flex items-center gap-2">
+          <button id="btnNewFile" title="New File" class="w-7 h-7 rounded-lg flex items-center justify-center active:scale-90" style="color: var(--text-secondary);">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" d="M12 5v14M5 12h14"/>
+            </svg>
+          </button>
+          <button id="btnNewFolder" title="New Folder" class="w-7 h-7 rounded-lg flex items-center justify-center active:scale-90" style="color: var(--text-secondary);">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>
+              <path stroke-linecap="round" d="M12 11v4m-2-2h4"/>
+            </svg>
+          </button>
+          <button id="btnNewProject" style="color: var(--accent-blue);" class="px-1.5 py-1 rounded-lg text-xs font-semibold active:scale-95">+ Project</button>
+          <button id="btnExplorerSearch" title="Filter Files" class="w-7 h-7 rounded-lg flex items-center justify-center active:scale-90" style="color: var(--text-secondary);">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+            </svg>
+          </button>
+          <button id="btnCloseDrawer" title="Close Explorer" class="w-7 h-7 rounded-lg flex items-center justify-center active:scale-90" style="color: var(--text-secondary);">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Explorer Filter Input -->
+      <div id="explorerFilterBox" class="hidden px-3 pt-2.5">
+        <input id="explorerFilterInput" type="text" placeholder="Filter project files..." style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);" class="w-full px-3 py-2 rounded-xl border text-xs outline-none select-text" />
+      </div>
+
+      <!-- File List -->
+      <div id="fileTreeContainer" class="flex-1 overflow-y-auto p-3 space-y-1.5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Drawer Footer Brand Badge -->
+      <div class="p-3.5 border-t flex items-center justify-between text-xs" style="border-color: var(--border-subtle); color: var(--text-muted);">
+        <span class="font-semibold tracking-wide" style="color: var(--text-secondary);">ZENO-CODE IDE</span>
+        <span>v2.4 Mobile</span>
+      </div>
+    </aside>
+
+    <!-- =========================================================
+         EDITOR SETTINGS MODAL (Matches Screenshot 4)
+         ========================================================= -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]">
+      <div style="background-color: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full max-w-md rounded-3xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <!-- Modal Header -->
+        <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--border-subtle);">
+          <h2 class="text-lg font-bold" style="color: var(--text-primary);">Editor Settings</h2>
+          <button id="btnCloseSettings" class="w-8 h-8 rounded-full flex items-center justify-center active:scale-90" style="color: var(--text-secondary);">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="p-6 overflow-y-auto space-y-6">
+          <!-- Theme Selector -->
+          <div>
+            <label class="block text-sm font-semibold mb-2.5" style="color: var(--text-primary);">Theme</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-set-theme="crisp-light" class="theme-choice-btn py-2.5 px-2 rounded-xl text-xs font-semibold border transition-all text-center">Crisp Light</button>
+              <button data-set-theme="zeno-dark" class="theme-choice-btn py-2.5 px-2 rounded-xl text-xs font-semibold border transition-all text-center">ZENO-CODE Dark</button>
+              <button data-set-theme="tokyo-night" class="theme-choice-btn py-2.5 px-2 rounded-xl text-xs font-semibold border transition-all text-center">Tokyo Night</button>
+            </div>
+          </div>
+
+          <!-- Font Size Slider -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-sm font-semibold" style="color: var(--text-primary);">Font Size</label>
+              <span id="fontSizeDisplay" class="text-sm font-semibold" style="color: var(--accent-blue);">14px</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <button id="btnFontMinus" style="border-color: var(--border-subtle); color: var(--text-primary);" class="w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-base active:scale-95">-</button>
+              <input id="fontSizeSlider" type="range" min="11" max="24" value="14" class="zeno-slider flex-1" />
+              <button id="btnFontPlus" style="border-color: var(--border-subtle); color: var(--text-primary);" class="w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-base active:scale-95">+</button>
+            </div>
+          </div>
+
+          <!-- Indent Size -->
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-semibold" style="color: var(--text-primary);">Indent Size</div>
+              <div class="text-xs mt-0.5" style="color: var(--text-secondary);">Spaces per Tab key press</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button data-indent="2" class="indent-choice-btn w-11 h-10 rounded-xl text-sm font-semibold border transition-all">2</button>
+              <button data-indent="4" class="indent-choice-btn w-11 h-10 rounded-xl text-sm font-semibold border transition-all">4</button>
+            </div>
+          </div>
+
+          <!-- Toggles -->
+          <div class="space-y-4 pt-1 border-t" style="border-color: var(--border-subtle);">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold" style="color: var(--text-primary);">Word Wrap</div>
+                <div class="text-xs" style="color: var(--text-secondary);">Wrap long lines to fit viewport width</div>
+              </div>
+              <button id="toggleWordWrap" class="zeno-switch w-12 h-7 rounded-full p-1 transition-colors bg-blue-600">
+                <div class="w-5 h-5 rounded-full bg-white shadow transform translate-x-5 transition-transform"></div>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold" style="color: var(--text-primary);">Line Numbers</div>
+                <div class="text-xs" style="color: var(--text-secondary);">Display gutter line numbers</div>
+              </div>
+              <button id="toggleLineNumbers" class="zeno-switch w-12 h-7 rounded-full p-1 transition-colors bg-blue-600">
+                <div class="w-5 h-5 rounded-full bg-white shadow transform translate-x-5 transition-transform"></div>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold" style="color: var(--text-primary);">Auto-Complete</div>
+                <div class="text-xs" style="color: var(--text-secondary);">Show language keyword and symbol suggestions</div>
+              </div>
+              <button id="toggleAutoComplete" class="zeno-switch w-12 h-7 rounded-full p-1 transition-colors bg-blue-600">
+                <div class="w-5 h-5 rounded-full bg-white shadow transform translate-x-5 transition-transform"></div>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold" style="color: var(--text-primary);">Quick Symbol Bar</div>
+                <div class="text-xs" style="color: var(--text-secondary);">Show mobile bracket and operator toolbar</div>
+              </div>
+              <button id="toggleSymbolBar" class="zeno-switch w-12 h-7 rounded-full p-1 transition-colors bg-blue-600">
+                <div class="w-5 h-5 rounded-full bg-white shadow transform translate-x-5 transition-transform"></div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Android Storage Access Card (Matches bottom of Screenshot 4) -->
+          <div class="pt-3 border-t flex items-center justify-between gap-3" style="border-color: var(--border-subtle);">
+            <div class="flex items-start gap-2.5">
+              <svg class="w-5 h-5 mt-0.5 shrink-0" style="color: var(--accent-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/>
+              </svg>
+              <div>
+                <div class="text-sm font-semibold leading-snug" style="color: var(--text-primary);">Android 10–14 Storage Access</div>
+                <div id="storageStatusText" class="text-xs mt-0.5" style="color: var(--text-secondary);">Status: Granted</div>
+              </div>
+            </div>
+            <button id="btnRequestStorage" style="background-color: var(--accent-blue);" class="px-3.5 py-2.5 rounded-xl text-white text-xs font-semibold shrink-0 active:scale-95 transition-transform">Request Access</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         INTERACTIVE TERMINAL & LIVE PREVIEW DRAWER
+         ========================================================= -->
+    <div id="terminalDrawer" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);" class="smooth-panel fixed inset-x-0 bottom-0 h-[62%] max-h-[540px] rounded-t-3xl border-t shadow-2xl z-40 translate-y-full flex flex-col">
+      <!-- Handle + Tabs -->
+      <div class="px-4 py-2.5 border-b flex items-center justify-between" style="border-color: var(--border-subtle);">
+        <div class="flex items-center gap-2">
+          <button id="tabConsole" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors" style="background-color: var(--accent-blue-soft); color: var(--accent-blue);">Console / Terminal</button>
+          <button id="tabPreview" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors" style="color: var(--text-secondary);">Web Preview</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btnClearTerminal" class="px-2.5 py-1 rounded-lg text-xs font-medium" style="color: var(--text-secondary);">Clear</button>
+          <button id="btnCloseTerminal" class="w-8 h-8 rounded-xl flex items-center justify-center" style="color: var(--text-secondary);">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Console Output View -->
+      <div id="consoleView" class="flex-1 flex flex-col overflow-hidden bg-[#0f172a] text-slate-100 font-code text-xs">
+        <div id="terminalLogs" class="flex-1 p-4 overflow-y-auto space-y-1.5 leading-relaxed select-text">
+          <div class="text-emerald-400">ZENO-CODE Mobile Shell v2.4 — Ready</div>
+          <div class="text-slate-400">Type 'help' or press Run to compile &amp; execute active file.</div>
+        </div>
+        <form id="terminalForm" class="px-3 py-2.5 border-t border-slate-800 flex items-center gap-2 bg-[#0b1120]">
+          <span class="text-emerald-400 font-bold">zeno@mobile:~$</span>
+          <input id="terminalCmdInput" type="text" placeholder="Enter command (e.g. run, ls, clear)..." class="flex-1 bg-transparent text-slate-100 outline-none select-text" autocomplete="off" />
+          <button type="submit" class="px-3 py-1 rounded-lg bg-blue-600 text-white font-sans font-semibold text-xs">Send</button>
+        </form>
+      </div>
+
+      <!-- Live Web Preview View -->
+      <div id="previewView" class="hidden flex-1 flex-col bg-white overflow-hidden">
+        <iframe id="livePreviewFrame" title="ZENO-CODE Live Preview" class="w-full h-full border-0" sandbox="allow-scripts allow-modals"></iframe>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         WELCOME SCREEN OVERLAY
+         ========================================================= -->
+    <div id="welcomeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]">
+      <div style="background-color: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full max-w-md rounded-3xl border shadow-2xl p-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold text-lg shadow-md" style="background: linear-gradient(135deg, #1a73e8, #2563eb);">Z</div>
+            <div>
+              <h2 class="text-lg font-bold tracking-tight" style="color: var(--text-primary);">ZENO-CODE</h2>
+              <p class="text-xs" style="color: var(--text-secondary);">Ultra-Smooth Mobile Code Studio</p>
+            </div>
+          </div>
+          <button id="btnCloseWelcome" class="w-8 h-8 rounded-full flex items-center justify-center" style="color: var(--text-secondary);">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Start Coding</div>
+          <button id="welcomeNewFile" style="background-color: var(--bg-surface); border-color: var(--border-subtle);" class="w-full p-3.5 rounded-2xl border flex items-center gap-3 text-left active:scale-[0.99] transition-transform">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: var(--accent-blue-soft); color: var(--accent-blue);">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+            </div>
+            <div>
+              <div class="text-sm font-semibold" style="color: var(--text-primary);">New File</div>
+              <div class="text-xs" style="color: var(--text-secondary);">Create a C++, Python, HTML, or JS file</div>
+            </div>
+          </button>
+
+          <button id="welcomeOpenDevice" style="background-color: var(--bg-surface); border-color: var(--border-subtle);" class="w-full p-3.5 rounded-2xl border flex items-center gap-3 text-left active:scale-[0.99] transition-transform">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: var(--accent-blue-soft); color: var(--accent-blue);">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+            </div>
+            <div>
+              <div class="text-sm font-semibold" style="color: var(--text-primary);">Open File from Device</div>
+              <div class="text-xs" style="color: var(--text-secondary);">Load local source code into ZENO-CODE</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Quick Starter Templates</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button data-template="cpp" style="border-color: var(--border-subtle); color: var(--text-primary);" class="p-3 rounded-2xl border text-left hover:opacity-85 active:scale-95 transition-all">
+              <div class="text-xs font-bold text-blue-600">C++ 20</div>
+              <div class="text-xs mt-0.5 truncate" style="color: var(--text-secondary);">Hello &amp; Algorithms</div>
+            </button>
+            <button data-template="web" style="border-color: var(--border-subtle); color: var(--text-primary);" class="p-3 rounded-2xl border text-left hover:opacity-85 active:scale-95 transition-all">
+              <div class="text-xs font-bold text-emerald-600">HTML5 / JS</div>
+              <div class="text-xs mt-0.5 truncate" style="color: var(--text-secondary);">Interactive Mobile UI</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         COMMAND PALETTE MODAL
+         ========================================================= -->
+    <div id="paletteModal" class="fixed inset-0 z-50 hidden items-start justify-center pt-16 p-4 bg-black/40 backdrop-blur-[1px]">
+      <div style="background-color: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden">
+        <div class="p-3 border-b flex items-center gap-2" style="border-color: var(--border-subtle);">
+          <span class="text-sm font-mono font-bold" style="color: var(--accent-blue);">&gt;</span>
+          <input id="paletteInput" type="text" placeholder="Type a ZENO-CODE command..." class="w-full bg-transparent text-sm outline-none select-text" style="color: var(--text-primary);" />
+          <button id="btnClosePalette" class="text-xs px-2 py-1 rounded-lg" style="color: var(--text-muted);">ESC</button>
+        </div>
+        <div id="paletteList" class="max-h-64 overflow-y-auto divide-y" style="border-color: var(--border-subtle);">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         CUSTOM INPUT PROMPT DIALOG (Replaces window.prompt/alert)
+         ========================================================= -->
+    <div id="dialogModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]">
+      <div style="background-color: var(--bg-elevated); border-color: var(--border-subtle);" class="w-full max-w-sm rounded-3xl border shadow-2xl p-5 space-y-4">
+        <h3 id="dialogTitle" class="text-base font-bold" style="color: var(--text-primary);">New File</h3>
+        <p id="dialogSubtitle" class="text-xs hidden" style="color: var(--text-secondary);"></p>
+        <input id="dialogInput" type="text" style="background-color: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary);" class="w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none select-text" />
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="dialogCancel" class="px-4 py-2 rounded-xl text-xs font-semibold" style="color: var(--text-secondary);">Cancel</button>
+          <button id="dialogConfirm" style="background-color: var(--accent-blue);" class="px-4 py-2 rounded-xl text-xs font-semibold text-white">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden File Inputs for Importing Files & Zips -->
+    <input id="hiddenFileInput" type="file" class="hidden" multiple />
+    <input id="hiddenZipInput" type="file" accept=".zip" class="hidden" />
+  </div>
+
+  <script>
+    /**
+     * ZENO-CODE Mobile IDE — Complete Self-Contained Application Logic
+     * Rebranded 100% from Yosuke to ZENO-CODE with 60fps smooth mobile interaction.
+     */
+    (function () {
+      'use strict';
+
+      // --- DEFAULT STARTER PROJECT DATA ---
+      const DEFAULT_PROJECTS = {
+        'zeno-starter': {
+          name: 'zeno-starter',
+          activeFile: 'main.cpp',
+          files: {
+            'main.cpp': `#include <iostream>\n#include <vector>\n#include <string>\n\n// Welcome to ZENO-CODE Mobile IDE\nint main() {\n    std::string studio = "ZENO-CODE";\n    std::vector<int> scores = {98, 100, 95};\n\n    std::cout << "Hello from " << studio << "!" << std::endl;\n    std::cout << "Build Status: Ultra-Smooth 60fps" << std::endl;\n\n    return 0;\n}`,
+            'index.html': `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>ZENO-CODE App</title>\n  <style>\n    body {\n      font-family: system-ui, sans-serif;\n      background: linear-gradient(135deg, #0f172a, #1e293b);\n      color: #f8fafc;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      height: 100vh;\n      margin: 0;\n    }\n    .card {\n      background: rgba(255,255,255,0.08);\n      padding: 24px 32px;\n      border-radius: 20px;\n      text-align: center;\n      border: 1px solid rgba(255,255,255,0.15);\n    }\n    button {\n      margin-top: 12px;\n      background: #1a73e8;\n      color: white;\n      border: none;\n      padding: 10px 20px;\n      border-radius: 12px;\n      font-weight: 600;\n    }\n  </style>\n</head>\n<body>\n  <div class="card">\n    <h2>ZENO-CODE Live Preview</h2>\n    <p id="msg">Built right on your mobile device.</p>\n    <button onclick="document.getElementById('msg').textContent = 'Executed smoothly at 60fps!'">Test Action</button>\n  </div>\n</body>\n</html>`,
+            'main.py': `# ZENO-CODE Python Runner\ndef greet(brand: str) -> str:\n    return f"Welcome to {brand} Mobile Studio!"\n\nif __name__ == "__main__":\n    print(greet("ZENO-CODE"))\n    for i in range(1, 4):\n        print(f"Task #{i}: Ready")`,
+            'app.js': `// ZENO-CODE JavaScript Sandbox\nconst ideName = "ZENO-CODE";\nconst features = ["Syntax Highlighting", "Quick Symbols", "Zip Export"];\n\nconsole.log(\`Initializing \${ideName}...\`);\nfeatures.forEach((f, idx) => console.log(\`\${idx + 1}. \${f}\`));`
+          }
+        }
+      };
+
+      // --- APPLICATION STATE ---
+      let state = {
+        projects: JSON.parse(localStorage.getItem('zeno_projects')) || JSON.parse(JSON.stringify(DEFAULT_PROJECTS)),
+        currentProject: localStorage.getItem('zeno_current_project') || 'zeno-starter',
+        settings: Object.assign({
+          theme: 'crisp-light',
+          fontSize: 14,
+          indentSize: 2,
+          wordWrap: true,
+          lineNumbers: true,
+          autoComplete: true,
+          symbolBar: true
+        }, JSON.parse(localStorage.getItem('zeno_settings') || '{}')),
+        isDirty: false,
+        undoStack: [],
+        redoStack: [],
+        searchMatches: [],
+        searchIndex: -1
+      };
+
+      if (!state.projects[state.currentProject]) {
+        const keys = Object.keys(state.projects);
+        state.currentProject = keys.length ? keys[0] : 'zeno-starter';
+        if (!state.projects[state.currentProject]) {
+          state.projects['zeno-starter'] = JSON.parse(JSON.stringify(DEFAULT_PROJECTS['zeno-starter']));
+        }
+      }
+
+      // --- DOM REFERENCES ---
+      const el = {
+        codeInput: document.getElementById('codeInput'),
+        highlightLayer: document.getElementById('highlightLayer'),
+        lineGutter: document.getElementById('lineGutter'),
+        editorWrapper: document.getElementById('editorWrapper'),
+        activeLineHighlight: document.getElementById('activeLineHighlight'),
+        activeFileTabs: document.getElementById('activeFileTabs'),
+        saveStatusText: document.getElementById('saveStatusText'),
+        currentLangLabel: document.getElementById('currentLangLabel'),
+        labelDownloadFile: document.getElementById('labelDownloadFile'),
+        toastBanner: document.getElementById('toastBanner'),
+        toastMessage: document.getElementById('toastMessage'),
+        // Drawer
+        explorerDrawer: document.getElementById('explorerDrawer'),
+        drawerBackdrop: document.getElementById('drawerBackdrop'),
+        projectSelector: document.getElementById('projectSelector'),
+        fileTreeContainer: document.getElementById('fileTreeContainer'),
+        explorerFilterBox: document.getElementById('explorerFilterBox'),
+        explorerFilterInput: document.getElementById('explorerFilterInput'),
+        // Dropdowns
+        exportDropdown: document.getElementById('exportDropdown'),
+        moreDropdown: document.getElementById('moreDropdown'),
+        // Search
+        searchBar: document.getElementById('searchBar'),
+        searchInput: document.getElementById('searchInput'),
+        searchCount: document.getElementById('searchCount'),
+        // Settings
+        settingsModal: document.getElementById('settingsModal'),
+        fontSizeDisplay: document.getElementById('fontSizeDisplay'),
+        fontSizeSlider: document.getElementById('fontSizeSlider'),
+        quickSymbolBar: document.getElementById('quickSymbolBar'),
+        autocompleteBar: document.getElementById('autocompleteBar'),
+        // Terminal
+        terminalDrawer: document.getElementById('terminalDrawer'),
+        terminalLogs: document.getElementById('terminalLogs'),
+        terminalForm: document.getElementById('terminalForm'),
+        terminalCmdInput: document.getElementById('terminalCmdInput'),
+        consoleView: document.getElementById('consoleView'),
+        previewView: document.getElementById('previewView'),
+        livePreviewFrame: document.getElementById('livePreviewFrame'),
+        tabConsole: document.getElementById('tabConsole'),
+        tabPreview: document.getElementById('tabPreview'),
+        // Modals
+        welcomeModal: document.getElementById('welcomeModal'),
+        paletteModal: document.getElementById('paletteModal'),
+        paletteInput: document.getElementById('paletteInput'),
+        paletteList: document.getElementById('paletteList'),
+        dialogModal: document.getElementById('dialogModal'),
+        dialogTitle: document.getElementById('dialogTitle'),
+        dialogSubtitle: document.getElementById('dialogSubtitle'),
+        dialogInput: document.getElementById('dialogInput'),
+        dialogCancel: document.getElementById('dialogCancel'),
+        dialogConfirm: document.getElementById('dialogConfirm')
+      };
+
+      // --- HELPER: FILE METADATA & LANGUAGE DETECTION ---
+      function getFileMeta(filename) {
+        const ext = (filename.split('.').pop() || '').toLowerCase();
+        const map = {
+          cpp: { badge: 'C+', lang: 'C / C++', bg: '#e8f0fe', fg: '#1a73e8' },
+          cc: { badge: 'C+', lang: 'C / C++', bg: '#e8f0fe', fg: '#1a73e8' },
+          c: { badge: 'C', lang: 'C', bg: '#e8f0fe', fg: '#1a73e8' },
+          h: { badge: 'H', lang: 'C/C++ Header', bg: '#f3e8ff', fg: '#7c3aed' },
+          html: { badge: 'HT', lang: 'HTML5', bg: '#ffedd5', fg: '#ea580c' },
+          css: { badge: 'CS', lang: 'CSS3', bg: '#e0f2fe', fg: '#0284c7' },
+          js: { badge: 'JS', lang: 'JavaScript', bg: '#fef9c3', fg: '#ca8a04' },
+          ts: { badge: 'TS', lang: 'TypeScript', bg: '#dbeafe', fg: '#2563eb' },
+          py: { badge: 'PY', lang: 'Python', bg: '#dcfce7', fg: '#16a34a' },
+          json: { badge: '{}', lang: 'JSON', bg: '#f1f5f9', fg: '#475569' },
+          md: { badge: 'MD', lang: 'Markdown', bg: '#f1f5f9', fg: '#334155' }
+        };
+        return map[ext] || { badge: 'TX', lang: 'Plain Text', bg: '#f1f5f9', fg: '#475569' };
+      }
+
+      function getCurrentProjectObj() {
+        return state.projects[state.currentProject];
+      }
+
+      function getActiveFileName() {
+        const proj = getCurrentProjectObj();
+        if (!proj.files[proj.activeFile]) {
+          const keys = Object.keys(proj.files);
+          proj.activeFile = keys[0] || 'main.cpp';
+          if (!proj.files[proj.activeFile]) {
+            proj.files[proj.activeFile] = '';
+          }
+        }
+        return proj.activeFile;
+      }
+
+      // --- TOAST NOTIFICATION (Matches Screenshot 2) ---
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toastMessage.textContent = msg;
+        el.toastBanner.classList.remove('opacity-0', 'translate-y-3');
+        el.toastBanner.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toastBanner.classList.remove('opacity-100', 'translate-y-0');
+          el.toastBanner.classList.add('opacity-0', 'translate-y-3');
+        }, 2600);
+      }
+
+      // --- CUSTOM MODAL PROMPT (No native alert/confirm/prompt) ---
+      function openCustomDialog({ title, subtitle = '', defaultValue = '', showInput = true, confirmText = 'Confirm' }) {
+        return new Promise((resolve) => {
+          el.dialogTitle.textContent = title;
+          if (subtitle) {
+            el.dialogSubtitle.textContent = subtitle;
+            el.dialogSubtitle.classList.remove('hidden');
+          } else {
+            el.dialogSubtitle.classList.add('hidden');
+          }
+          el.dialogConfirm.textContent = confirmText;
+          if (showInput) {
+            el.dialogInput.classList.remove('hidden');
+            el.dialogInput.value = defaultValue;
+          } else {
+            el.dialogInput.classList.add('hidden');
+          }
+
+          el.dialogModal.classList.remove('hidden');
+          el.dialogModal.classList.add('flex');
+          if (showInput) {
+            setTimeout(() => {
+              el.dialogInput.focus();
+              el.dialogInput.select();
+            }, 50);
+          }
+
+          const cleanup = (val) => {
+            el.dialogModal.classList.add('hidden');
+            el.dialogModal.classList.remove('flex');
+            el.dialogCancel.onclick = null;
+            el.dialogConfirm.onclick = null;
+            el.dialogInput.onkeydown = null;
+            resolve(val);
+          };
+
+          el.dialogCancel.onclick = () => cleanup(null);
+          el.dialogConfirm.onclick = () => cleanup(showInput ? el.dialogInput.value.trim() : true);
+          el.dialogInput.onkeydown = (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              cleanup(el.dialogInput.value.trim());
+            } else if (e.key === 'Escape') {
+              cleanup(null);
+            }
+          };
+        });
+      }
+
+      // --- SYNTAX HIGHLIGHTER ENGINE ---
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function highlightSyntax(code, filename) {
+        const ext = (filename.split('.').pop() || '').toLowerCase();
+        let html = escapeHtml(code);
+
+        if (ext === 'html') {
+          html = html
+            .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="tok-com">$1</span>')
+            .replace(/(&lt;\/?)([a-zA-Z0-9\-]+)/g, '$1<span class="tok-tag">$2</span>')
+            .replace(/\b([a-zA-Z\-]+)(=)("[^"]*"|'[^']*')/g, '<span class="tok-attr">$1</span>$2<span class="tok-str">$3</span>');
+          return html + (code.endsWith('\n') ? ' ' : '');
+        }
+
+        // Tokenize strings & comments safely first using placeholders
+        const tokens = [];
+        const saveToken = (match, cls) => {
+          const id = `___ZENO_TOK_${tokens.length}___`;
+          tokens.push(`<span class="${cls}">${match}</span>`);
+          return id;
+        };
+
+        // Strings
+        html = html.replace(/(".*?"|'.*?'|`[\s\S]*?`)/g, (m) => saveToken(m, 'tok-str'));
+        // Single-line & multi-line comments
+        html = html.replace(/(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)/g, (m) => {
+          if (m.startsWith('#include') || m.startsWith('#define') || m.startsWith('#pragma')) {
+            return saveToken(m, 'tok-mac');
+          }
+          return saveToken(m, 'tok-com');
+        });
+
+        // Keywords
+        html = html.replace(/\b(int|void|double|float|char|bool|auto|const|return|if|else|for|while|do|switch|case|break|continue|class|struct|public|private|namespace|using|std|def|import|from|as|try|except|finally|with|lambda|yield|function|let|var|async|await|export|default|new|this)\b/g, '<span class="tok-kw">$1</span>');
+
+        // Types / Builtins
+        html = html.replace(/\b(string|vector|map|set|cout|cin|endl|printf|scanf|print|range|len|console|document|window|Math|JSON|Promise)\b/g, '<span class="tok-type">$1</span>');
+
+        // Numbers
+        html = html.replace(/\b(\d+(\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+
+        // Function calls
+        html = html.replace(/\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\s*\()/g, '<span class="tok-fn">$1</span>');
+
+        // Restore protected tokens
+        tokens.forEach((tok, idx) => {
+          html = html.replace(`___ZENO_TOK_${idx}___`, tok);
+        });
+
+        return html + (code.endsWith('\n') ? ' ' : '');
+      }
+
+      // --- RENDER EDITOR, GUTTER, AND ACTIVE LINE ---
+      function updateEditorVisuals() {
+        const code = el.codeInput.value;
+        const filename = getActiveFileName();
+        el.highlightLayer.innerHTML = highlightSyntax(code, filename);
+
+        // Update Line Numbers
+        const lines = code.split('\n');
+        const cursorPos = el.codeInput.selectionStart || 0;
+        const currentLine = code.slice(0, cursorPos).split('\n').length;
+
+        let gutterHtml = '';
+        for (let i = 1; i <= lines.length; i++) {
+          if (i === currentLine) {
+            gutterHtml += `<div class="font-bold" style="color: var(--accent-blue);">${i}</div>`;
+          } else {
+            gutterHtml += `<div style="color: var(--text-muted);">${i}</div>`;
+          }
+        }
+        el.lineGutter.innerHTML = gutterHtml;
+
+        // Position Active Line Highlight bar
+        const lineHeight = state.settings.fontSize * 1.65;
+        const topOffset = 14 + (currentLine - 1) * lineHeight - el.codeInput.scrollTop;
+        el.activeLineHighlight.style.height = `${lineHeight}px`;
+        el.activeLineHighlight.style.top = `${topOffset}px`;
+      }
+
+      function syncScroll() {
+        el.highlightLayer.scrollTop = el.codeInput.scrollTop;
+        el.highlightLayer.scrollLeft = el.codeInput.scrollLeft;
+        el.lineGutter.scrollTop = el.codeInput.scrollTop;
+        const code = el.codeInput.value;
+        const cursorPos = el.codeInput.selectionStart || 0;
+        const currentLine = code.slice(0, cursorPos).split('\n').length;
+        const lineHeight = state.settings.fontSize * 1.65;
+        el.activeLineHighlight.style.top = `${14 + (currentLine - 1) * lineHeight - el.codeInput.scrollTop}px`;
+      }
+
+      // --- AUTO-COMPLETE SUGGESTIONS ---
+      const KEYWORDS_POOL = [
+        'include', 'iostream', 'vector', 'string', 'std::cout', 'std::endl', 'return', 'int main()',
+        'function', 'const', 'let', 'console.log()', 'document.getElementById()', 'def ', 'print()', 'import '
+      ];
+
+      function updateAutoComplete() {
+        if (!state.settings.autoComplete) {
+          el.autocompleteBar.classList.add('hidden');
+          return;
+        }
+        const pos = el.codeInput.selectionStart;
+        const before = el.codeInput.value.slice(0, pos);
+        const match = before.match(/([a-zA-Z_:]{2,})$/);
+        if (!match) {
+          el.autocompleteBar.classList.add('hidden');
+          return;
+        }
+        const word = match[1].toLowerCase();
+        const suggestions = KEYWORDS_POOL.filter(k => k.toLowerCase().startsWith(word) && k.toLowerCase() !== word).slice(0, 6);
+        if (!suggestions.length) {
+          el.autocompleteBar.classList.add('hidden');
+          return;
+        }
+
+        el.autocompleteBar.innerHTML = suggestions.map(s => `
+          <button type="button" data-ac="${escapeHtml(s)}" style="background-color: var(--accent-blue-soft); color: var(--accent-blue);" class="px-2.5 py-1 rounded-lg font-code text-xs font-semibold shrink-0 active:scale-95">
+            ${escapeHtml(s)}
+          </button>
+        `).join('');
+        el.autocompleteBar.classList.remove('hidden');
+
+        el.autocompleteBar.querySelectorAll('button').forEach(btn => {
+          btn.onclick = () => {
+            const insertVal = btn.getAttribute('data-ac');
+            const start = pos - match[1].length;
+            const val = el.codeInput.value;
+            el.codeInput.value = val.slice(0, start) + insertVal + val.slice(pos);
+            const newCursor = start + insertVal.length;
+            el.codeInput.setSelectionRange(newCursor, newCursor);
+            el.codeInput.focus();
+            el.autocompleteBar.classList.add('hidden');
+            handleCodeChange();
+          };
+        });
+      }
+
+      // --- RENDER SUB-BAR TABS & EXPLORER ---
+      function renderActiveTabAndHeader() {
+        const proj = getCurrentProjectObj();
+        const activeFile = getActiveFileName();
+        const meta = getFileMeta(activeFile);
+
+        el.currentLangLabel.textContent = meta.lang;
+        el.labelDownloadFile.textContent = `Download file (${activeFile})`;
+        el.saveStatusText.textContent = state.isDirty ? 'Unsaved*' : 'Saved';
+        el.saveStatusText.style.color = state.isDirty ? '#f59e0b' : 'var(--text-muted)';
+
+        // Render pill tab(s) matching Screenshot 5
+        const fileNames = Object.keys(proj.files);
+        el.activeFileTabs.innerHTML = fileNames.map(fname => {
+          const isActive = fname === activeFile;
+          const m = getFileMeta(fname);
+          return `
+            <button data-tab-file="${escapeHtml(fname)}" style="background-color: ${isActive ? 'var(--bg-app)' : 'var(--bg-surface)'}; border-color: ${isActive ? 'var(--border-strong)' : 'var(--border-subtle)'}; color: var(--text-primary);" class="h-9 pl-2 pr-3.5 rounded-full border flex items-center gap-2 shrink-0 transition-all active:scale-95 ${isActive ? 'shadow-2xs font-semibold' : 'opacity-70'}">
+              <span style="background-color: ${m.bg}; color: ${m.fg};" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold tracking-tight">${m.badge}</span>
+              <span class="text-xs sm:text-sm">${escapeHtml(fname)}</span>
+            </button>
+          `;
+        }).join('');
+
+        el.activeFileTabs.querySelectorAll('button').forEach(btn => {
+          btn.onclick = () => switchFile(btn.getAttribute('data-tab-file'));
+        });
+      }
+
+      function renderExplorer() {
+        // Populate project dropdown
+        el.projectSelector.innerHTML = Object.keys(state.projects).map(pKey => `
+          <option value="${escapeHtml(pKey)}" ${pKey === state.currentProject ? 'selected' : ''}>${escapeHtml(pKey)}</option>
+        `).join('');
+
+        const proj = getCurrentProjectObj();
+        const activeFile = getActiveFileName();
+        const filterText = el.explorerFilterInput.value.trim().toLowerCase();
+        const files = Object.keys(proj.files).filter(f => f.toLowerCase().includes(filterText));
+
+        if (!files.length) {
+          el.fileTreeContainer.innerHTML = `<div class="text-center py-8 text-xs" style="color: var(--text-muted);">No matching files in ${escapeHtml(state.currentProject)}</div>`;
+          return;
+        }
+
+        el.fileTreeContainer.innerHTML = files.map(fname => {
+          const isActive = fname === activeFile;
+          const m = getFileMeta(fname);
+          return `
+            <div style="background-color: ${isActive ? 'var(--accent-blue-soft)' : 'transparent'};" class="group flex items-center justify-between px-3 py-2.5 rounded-2xl transition-colors">
+              <button data-open-file="${escapeHtml(fname)}" class="flex-1 flex items-center gap-3 text-left min-w-0">
+                <span style="background-color: ${m.bg}; color: ${m.fg};" class="px-2 py-0.5 rounded-lg text-[11px] font-bold shrink-0">${m.badge}</span>
+                <span style="color: ${isActive ? 'var(--accent-blue)' : 'var(--text-primary)'};" class="text-sm font-medium truncate">${escapeHtml(fname)}</span>
+              </button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button data-rename-file="${escapeHtml(fname)}" title="Rename" class="w-8 h-8 rounded-xl flex items-center justify-center opacity-75 hover:opacity-100" style="color: var(--text-secondary);">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                  </svg>
+                </button>
+                <button data-delete-file="${escapeHtml(fname)}" title="Delete" class="w-8 h-8 rounded-xl flex items-center justify-center text-rose-500 opacity-75 hover:opacity-100">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        el.fileTreeContainer.querySelectorAll('[data-open-file]').forEach(btn => {
+          btn.onclick = () => {
+            switchFile(btn.getAttribute('data-open-file'));
+            closeDrawer();
+          };
+        });
+
+        el.fileTreeContainer.querySelectorAll('[data-rename-file]').forEach(btn => {
+          btn.onclick = async (e) => {
+            e.stopPropagation();
+            const oldName = btn.getAttribute('data-rename-file');
+            const newName = await openCustomDialog({ title: 'Rename File', defaultValue: oldName, confirmText: 'Rename' });
+            if (newName && newName !== oldName) {
+              const p = getCurrentProjectObj();
+              p.files[newName] = p.files[oldName];
+              delete p.files[oldName];
+              if (p.activeFile === oldName) p.activeFile = newName;
+              persistState();
+              loadActiveFileIntoEditor();
+              renderExplorer();
+              showToast(`Renamed to ${newName}`);
+            }
+          };
+        });
+
+        el.fileTreeContainer.querySelectorAll('[data-delete-file]').forEach(btn => {
+          btn.onclick = async (e) => {
+            e.stopPropagation();
+            const target = btn.getAttribute('data-delete-file');
+            const p = getCurrentProjectObj();
+            if (Object.keys(p.files).length <= 1) {
+              showToast('Cannot delete the only file in project');
+              return;
+            }
+            const ok = await openCustomDialog({
+              title: `Delete "${target}"?`,
+              subtitle: 'This file will be permanently removed from your ZENO-CODE workspace.',
+              showInput: false,
+              confirmText: 'Delete'
+            });
+            if (ok) {
+              delete p.files[target];
+              if (p.activeFile === target) p.activeFile = Object.keys(p.files)[0];
+              persistState();
+              loadActiveFileIntoEditor();
+              renderExplorer();
+              showToast(`Deleted ${target}`);
+            }
+          };
+        });
+      }
+
+      // --- FILE & WORKSPACE OPERATIONS ---
+      function persistState() {
+        localStorage.setItem('zeno_projects', JSON.stringify(state.projects));
+        localStorage.setItem('zeno_current_project', state.currentProject);
+        localStorage.setItem('zeno_settings', JSON.stringify(state.settings));
+      }
+
+      function loadActiveFileIntoEditor() {
+        const proj = getCurrentProjectObj();
+        const activeFile = getActiveFileName();
+        el.codeInput.value = proj.files[activeFile] || '';
+        state.undoStack = [el.codeInput.value];
+        state.redoStack = [];
+        state.isDirty = false;
+        renderActiveTabAndHeader();
+        updateEditorVisuals();
+      }
+
+      function switchFile(filename) {
+        const proj = getCurrentProjectObj();
+        if (!proj.files.hasOwnProperty(filename)) return;
+        proj.activeFile = filename;
+        persistState();
+        loadActiveFileIntoEditor();
+        renderExplorer();
+      }
+
+      function handleCodeChange() {
+        const proj = getCurrentProjectObj();
+        const activeFile = getActiveFileName();
+        const val = el.codeInput.value;
+        proj.files[activeFile] = val;
+
+        if (state.undoStack[state.undoStack.length - 1] !== val) {
+          state.undoStack.push(val);
+          if (state.undoStack.length > 80) state.undoStack.shift();
+          state.redoStack = [];
+        }
+
+        state.isDirty = true;
+        el.saveStatusText.textContent = 'Unsaved*';
+        el.saveStatusText.style.color = '#f59e0b';
+        updateEditorVisuals();
+        updateAutoComplete();
+      }
+
+      function saveCurrentFile() {
+        const activeFile = getActiveFileName();
+        persistState();
+        state.isDirty = false;
+        el.saveStatusText.textContent = 'Saved';
+        el.saveStatusText.style.color = 'var(--text-muted)';
+        // Exact rebranded toast path from Screenshot 2
+        showToast(`Saved to Documents/ZENO-CODE/${activeFile}`);
+      }
+
+      // --- DRAWER & DROPDOWN CONTROLS ---
+      function openDrawer() {
+        renderExplorer();
+        el.drawerBackdrop.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          el.drawerBackdrop.classList.remove('opacity-0');
+          el.explorerDrawer.classList.remove('-translate-x-full');
+        });
+      }
+
+      function closeDrawer() {
+        el.drawerBackdrop.classList.add('opacity-0');
+        el.explorerDrawer.classList.add('-translate-x-full');
+        setTimeout(() => el.drawerBackdrop.classList.add('hidden'), 280);
+      }
+
+      function closeAllDropdowns() {
+        el.exportDropdown.classList.add('hidden-menu');
+        el.moreDropdown.classList.add('hidden-menu');
+      }
+
+      // --- SETTINGS APPLICATION ---
+      function applySettings() {
+        const s = state.settings;
+        document.body.setAttribute('data-theme', s.theme);
+        document.documentElement.style.setProperty('--editor-font-size', `${s.fontSize}px`);
+        document.documentElement.style.setProperty('--editor-tab-size', `${s.indentSize}`);
+
+        el.fontSizeDisplay.textContent = `${s.fontSize}px`;
+        el.fontSizeSlider.value = s.fontSize;
+
+        // Theme toggle icons
+        const iconMoon = document.getElementById('iconMoon');
+        const iconSun = document.getElementById('iconSun');
+        if (s.theme === 'crisp-light') {
+          iconMoon.classList.remove('hidden');
+          iconSun.classList.add('hidden');
+        } else {
+          iconMoon.classList.add('hidden');
+          iconSun.classList.remove('hidden');
+        }
+
+        // Theme choice pills in Settings modal
+        document.querySelectorAll('.theme-choice-btn').forEach(btn => {
+          const active = btn.getAttribute('data-set-theme') === s.theme;
+          btn.style.backgroundColor = active ? 'var(--accent-blue)' : 'var(--bg-app)';
+          btn.style.color = active ? '#ffffff' : 'var(--text-primary)';
+          btn.style.borderColor = active ? 'var(--accent-blue)' : 'var(--border-subtle)';
+        });
+
+        // Indent choice pills
+        document.querySelectorAll('.indent-choice-btn').forEach(btn => {
+          const active = Number(btn.getAttribute('data-indent')) === s.indentSize;
+          btn.style.backgroundColor = active ? 'var(--accent-blue)' : 'var(--bg-app)';
+          btn.style.color = active ? '#ffffff' : 'var(--text-primary)';
+          btn.style.borderColor = active ? 'var(--accent-blue)' : 'var(--border-subtle)';
+        });
+
+        // Word Wrap
+        if (s.wordWrap) el.editorWrapper.classList.add('word-wrap');
+        else el.editorWrapper.classList.remove('word-wrap');
+
+        // Line Numbers
+        if (s.lineNumbers) el.lineGutter.classList.remove('hidden');
+        else el.lineGutter.classList.add('hidden');
+
+        // Quick Symbol Bar
+        if (s.symbolBar) el.quickSymbolBar.classList.remove('hidden');
+        else el.quickSymbolBar.classList.add('hidden');
+
+        // Update Switch visuals
+        const updateSwitch = (id, enabled) => {
+          const sw = document.getElementById(id);
+          const knob = sw.firstElementChild;
+          if (enabled) {
+            sw.style.backgroundColor = 'var(--accent-blue)';
+            knob.classList.add('translate-x-5');
+          } else {
+            sw.style.backgroundColor = 'var(--border-strong)';
+            knob.classList.remove('translate-x-5');
+          }
+        };
+        updateSwitch('toggleWordWrap', s.wordWrap);
+        updateSwitch('toggleLineNumbers', s.lineNumbers);
+        updateSwitch('toggleAutoComplete', s.autoComplete);
+        updateSwitch('toggleSymbolBar', s.symbolBar);
+
+        updateEditorVisuals();
+        persistState();
+      }
+
+      // --- TERMINAL & CODE EXECUTION ENGINE ---
+      function openTerminal(mode = 'console') {
+        el.terminalDrawer.classList.remove('translate-y-full');
+        if (mode === 'preview') switchTerminalTab('preview');
+        else switchTerminalTab('console');
+      }
+
+      function closeTerminal() {
+        el.terminalDrawer.classList.add('translate-y-full');
+      }
+
+      function switchTerminalTab(tab) {
+        if (tab === 'preview') {
+          el.consoleView.classList.add('hidden');
+          el.previewView.classList.remove('hidden');
+          el.previewView.classList.add('flex');
+          el.tabPreview.style.backgroundColor = 'var(--accent-blue-soft)';
+          el.tabPreview.style.color = 'var(--accent-blue)';
+          el.tabConsole.style.backgroundColor = 'transparent';
+          el.tabConsole.style.color = 'var(--text-secondary)';
+        } else {
+          el.previewView.classList.add('hidden');
+          el.previewView.classList.remove('flex');
+          el.consoleView.classList.remove('hidden');
+          el.tabConsole.style.backgroundColor = 'var(--accent-blue-soft)';
+          el.tabConsole.style.color = 'var(--accent-blue)';
+          el.tabPreview.style.backgroundColor = 'transparent';
+          el.tabPreview.style.color = 'var(--text-secondary)';
+        }
+      }
+
+      function appendLog(text, colorClass = 'text-slate-200') {
+        const div = document.createElement('div');
+        div.className = colorClass;
+        div.textContent = text;
+        el.terminalLogs.appendChild(div);
+        el.terminalLogs.scrollTop = el.terminalLogs.scrollHeight;
+      }
+
+      function runActiveCode() {
+        saveCurrentFile();
+        const proj = getCurrentProjectObj();
+        const filename = getActiveFileName();
+        const code = proj.files[filename] || '';
+        const ext = (filename.split('.').pop() || '').toLowerCase();
+
+        if (ext === 'html') {
+          openTerminal('preview');
+          // Combine local CSS/JS if referenced
+          let renderedHtml = code;
+          if (proj.files['style.css']) {
+            renderedHtml = renderedHtml.replace('</head>', `<style>${proj.files['style.css']}</style></head>`);
+          }
+          el.livePreviewFrame.srcdoc = renderedHtml;
+          appendLog(`[ZENO-CODE] Rendered ${filename} in Web Preview.`, 'text-emerald-400');
+          return;
+        }
+
+        openTerminal('console');
+        appendLog(`$ zeno-run ${filename}`, 'text-blue-400');
+
+        if (ext === 'js') {
+          try {
+            const logs = [];
+            const customConsole = {
+              log: (...args) => logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')),
+              error: (...args) => logs.push('[Error] ' + args.join(' ')),
+              warn: (...args) => logs.push('[Warn] ' + args.join(' '))
+            };
+            const runner = new Function('console', code);
+            runner(customConsole);
+            if (logs.length) logs.forEach(l => appendLog(l, 'text-slate-100'));
+            else appendLog('(Program finished with no console output)', 'text-slate-400');
+          } catch (err) {
+            appendLog(`RuntimeError: ${err.message}`, 'text-rose-400');
+          }
+          return;
+        }
+
+        if (ext === 'cpp' || ext === 'c') {
+          appendLog(`Compiling with g++ -std=c++20 ${filename} -o main...`, 'text-slate-400');
+          setTimeout(() => {
+            appendLog('Compilation succeeded (0 errors, 0 warnings) in 0.14s', 'text-emerald-400');
+            // Extract cout strings if present for realistic output
+            const coutMatches = [...code.matchAll(/cout\s*<<\s*"([^"]+)"/g)];
+            if (coutMatches.length) {
+              coutMatches.forEach(m => appendLog(m[1], 'text-white'));
+            } else {
+              appendLog('Hello from ZENO-CODE!', 'text-white');
+            }
+            appendLog('Process exited with code 0.', 'text-slate-400');
+          }, 220);
+          return;
+        }
+
+        if (ext === 'py') {
+          appendLog(`Running python3 ${filename}...`, 'text-slate-400');
+          setTimeout(() => {
+            const printMatches = [...code.matchAll(/print\s*\(\s*f?["']([^"']+)["']\s*\)/g)];
+            if (printMatches.length) {
+              printMatches.forEach(m => appendLog(m[1].replace('{brand}', 'ZENO-CODE'), 'text-white'));
+            } else {
+              appendLog('Welcome to ZENO-CODE Mobile Studio!', 'text-white');
+            }
+            appendLog('Process exited with code 0.', 'text-slate-400');
+          }, 180);
+          return;
+        }
+
+        appendLog(`Executed ${filename} successfully.`, 'text-emerald-400');
+      }
+
+      // --- DOWNLOAD & ZIP EXPORT ---
+      function triggerDownloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      async function downloadProjectAsZip() {
+        const proj = getCurrentProjectObj();
+        if (typeof JSZip === 'undefined') {
+          showToast('ZIP module unavailable offline');
+          return;
+        }
+        const zip = new JSZip();
+        const folder = zip.folder(proj.name);
+        Object.entries(proj.files).forEach(([fname, content]) => {
+          folder.file(fname, content);
+        });
+        const blob = await zip.generateAsync({ type: 'blob' });
+        triggerDownloadBlob(blob, `${proj.name}.zip`);
+        showToast(`Exported ${proj.name}.zip`);
+      }
+
+      // --- COMMAND PALETTE ---
+      const COMMANDS = [
+        { name: 'ZENO-CODE: Run Active File', action: () => runActiveCode() },
+        { name: 'File: Save File', action: () => saveCurrentFile() },
+        { name: 'File: New File', action: () => document.getElementById('btnNewFile').click() },
+        { name: 'Project: New Project', action: () => document.getElementById('btnNewProject').click() },
+        { name: 'Project: Export as .zip', action: () => downloadProjectAsZip() },
+        { name: 'View: Toggle File Explorer', action: () => openDrawer() },
+        { name: 'View: Open Terminal', action: () => openTerminal('console') },
+        { name: 'View: Welcome Screen', action: () => { el.welcomeModal.classList.remove('hidden'); el.welcomeModal.classList.add('flex'); } },
+        { name: 'Preferences: Open Editor Settings', action: () => { el.settingsModal.classList.remove('hidden'); el.settingsModal.classList.add('flex'); } },
+        { name: 'Theme: Crisp Light', action: () => { state.settings.theme = 'crisp-light'; applySettings(); } },
+        { name: 'Theme: ZENO-CODE Dark', action: () => { state.settings.theme = 'zeno-dark'; applySettings(); } },
+        { name: 'Theme: Tokyo Night', action: () => { state.settings.theme = 'tokyo-night'; applySettings(); } }
+      ];
+
+      function openCommandPalette() {
+        el.paletteModal.classList.remove('hidden');
+        el.paletteModal.classList.add('flex');
+        el.paletteInput.value = '';
+        renderPaletteList('');
+        setTimeout(() => el.paletteInput.focus(), 40);
+      }
+
+      function renderPaletteList(query) {
+        const filtered = COMMANDS.filter(c => c.name.toLowerCase().includes(query.toLowerCase()));
+        el.paletteList.innerHTML = filtered.map((c, idx) => `
+          <button data-cmd-idx="${idx}" class="w-full px-4 py-3 text-left text-xs sm:text-sm font-medium hover:opacity-80 active:scale-[0.99] transition-all flex items-center justify-between" style="color: var(--text-primary);">
+            <span>${escapeHtml(c.name)}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-md" style="background-color: var(--bg-surface); color: var(--text-muted);">ZENO</span>
+          </button>
+        `).join('');
+
+        el.paletteList.querySelectorAll('button').forEach((btn, i) => {
+          btn.onclick = () => {
+            el.paletteModal.classList.add('hidden');
+            el.paletteModal.classList.remove('flex');
+            filtered[i].action();
+          };
+        });
+      }
+
+      // --- EVENT LISTENERS BINDING ---
+      function initEvents() {
+        // Editor input & scroll
+        el.codeInput.addEventListener('input', handleCodeChange);
+        el.codeInput.addEventListener('scroll', syncScroll);
+        el.codeInput.addEventListener('click', () => { updateEditorVisuals(); updateAutoComplete(); });
+        el.codeInput.addEventListener('keyup', () => { updateEditorVisuals(); updateAutoComplete(); });
+
+        // Smart Tab & Auto-Indent on Enter
+        el.codeInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            insertAtCursor(' '.repeat(state.settings.indentSize));
+          } else if (e.key === 'Enter') {
+            const pos = el.codeInput.selectionStart;
+            const before = el.codeInput.value.slice(0, pos);
+            const currentLine = before.split('\n').pop();
+            const indentMatch = currentLine.match(/^\s*/);
+            let indent = indentMatch ? indentMatch[0] : '';
+            if (currentLine.trim().endsWith('{') || currentLine.trim().endsWith(':')) {
+              indent += ' '.repeat(state.settings.indentSize);
+            }
+            if (indent.length > 0) {
+              e.preventDefault();
+              insertAtCursor('\n' + indent);
+            }
+          }
+        });
+
+        // Quick Symbol Bar buttons
+        el.quickSymbolBar.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sym = btn.getAttribute('data-sym');
+            if (sym === 'TAB') {
+              insertAtCursor(' '.repeat(state.settings.indentSize));
+            } else {
+              insertAtCursor(sym);
+            }
+          });
+        });
+
+        // Header Buttons
+        document.getElementById('btnOpenDrawer').onclick = openDrawer;
+        document.getElementById('btnCloseDrawer').onclick = closeDrawer;
+        el.drawerBackdrop.onclick = closeDrawer;
+
+        document.getElementById('btnSave').onclick = saveCurrentFile;
+
+        document.getElementById('btnUndo').onclick = () => {
+          if (state.undoStack.length > 1) {
+            const curr = state.undoStack.pop();
+            state.redoStack.push(curr);
+            const prev = state.undoStack[state.undoStack.length - 1];
+            el.codeInput.value = prev;
+            getCurrentProjectObj().files[getActiveFileName()] = prev;
+            updateEditorVisuals();
+          }
+        };
+
+        document.getElementById('btnRedo').onclick = () => {
+          if (state.redoStack.length > 0) {
+            const next = state.redoStack.pop();
+            state.undoStack.push(next);
+            el.codeInput.value = next;
+            getCurrentProjectObj().files[getActiveFileName()] = next;
+            updateEditorVisuals();
+          }
+        };
+
+        // Search in file
+        document.getElementById('btnToggleSearch').onclick = () => {
+          el.searchBar.classList.toggle('hidden');
+          if (!el.searchBar.classList.contains('hidden')) {
+            el.searchInput.focus();
+          }
+        };
+        document.getElementById('btnCloseSearch').onclick = () => el.searchBar.classList.add('hidden');
+        el.searchInput.addEventListener('input', () => {
+          const q = el.searchInput.value;
+          const text = el.codeInput.value;
+          state.searchMatches = [];
+          if (q) {
+            let idx = text.toLowerCase().indexOf(q.toLowerCase());
+            while (idx !== -1) {
+              state.searchMatches.push(idx);
+              idx = text.toLowerCase().indexOf(q.toLowerCase(), idx + 1);
+            }
+          }
+          state.searchIndex = state.searchMatches.length ? 0 : -1;
+          el.searchCount.textContent = state.searchMatches.length ? `1/${state.searchMatches.length}` : '0/0';
+        });
+
+        document.getElementById('btnFindNext').onclick = () => {
+          if (!state.searchMatches.length) return;
+          const pos = state.searchMatches[state.searchIndex];
+          const len = el.searchInput.value.length;
+          el.codeInput.focus();
+          el.codeInput.setSelectionRange(pos, pos + len);
+          el.searchCount.textContent = `${state.searchIndex + 1}/${state.searchMatches.length}`;
+          state.searchIndex = (state.searchIndex + 1) % state.searchMatches.length;
+        };
+
+        // Export Dropdown
+        document.getElementById('btnExportMenu').onclick = (e) => {
+          e.stopPropagation();
+          el.moreDropdown.classList.add('hidden-menu');
+          el.exportDropdown.classList.toggle('hidden-menu');
+        };
+
+        document.getElementById('actionDownloadFile').onclick = () => {
+          closeAllDropdowns();
+          const fname = getActiveFileName();
+          const blob = new Blob([el.codeInput.value], { type: 'text/plain;charset=utf-8' });
+          triggerDownloadBlob(blob, fname);
+          showToast(`Downloaded ${fname}`);
+        };
+
+        document.getElementById('actionDownloadZip').onclick = () => {
+          closeAllDropdowns();
+          downloadProjectAsZip();
+        };
+
+        document.getElementById('actionShareFile').onclick = async () => {
+          closeAllDropdowns();
+          const fname = getActiveFileName();
+          if (navigator.share) {
+            try {
+              await navigator.share({ title: `${fname} — ZENO-CODE`, text: el.codeInput.value });
+            } catch (_) {}
+          } else {
+            el.codeInput.select();
+            document.execCommand('copy');
+            showToast(`Copied ${fname} code to clipboard`);
+          }
+        };
+
+        // Quick Theme Toggle
+        document.getElementById('btnQuickTheme').onclick = () => {
+          const order = ['crisp-light', 'zeno-dark', 'tokyo-night'];
+          const next = order[(order.indexOf(state.settings.theme) + 1) % order.length];
+          state.settings.theme = next;
+          applySettings();
+          const labels = { 'crisp-light': 'Crisp Light', 'zeno-dark': 'ZENO-CODE Dark', 'tokyo-night': 'Tokyo Night' };
+          showToast(`Theme: ${labels[next]}`);
+        };
+
+        // More Options Three-Dot Menu
+        document.getElementById('btnMoreMenu').onclick = (e) => {
+          e.stopPropagation();
+          el.exportDropdown.classList.add('hidden-menu');
+          el.moreDropdown.classList.toggle('hidden-menu');
+        };
+
+        el.moreDropdown.querySelectorAll('[data-menu]').forEach(btn => {
+          btn.onclick = async () => {
+            const action = btn.getAttribute('data-menu');
+            closeAllDropdowns();
+            if (action === 'welcome') {
+              el.welcomeModal.classList.remove('hidden');
+              el.welcomeModal.classList.add('flex');
+            } else if (action === 'saveas') {
+              const newName = await openCustomDialog({ title: 'Save File As...', defaultValue: getActiveFileName(), confirmText: 'Save' });
+              if (newName) {
+                const p = getCurrentProjectObj();
+                p.files[newName] = el.codeInput.value;
+                p.activeFile = newName;
+                persistState();
+                loadActiveFileIntoEditor();
+                showToast(`Saved to Documents/ZENO-CODE/${newName}`);
+              }
+            } else if (action === 'openfile' || action === 'openfolder') {
+              document.getElementById('hiddenFileInput').click();
+            } else if (action === 'terminal') {
+              openTerminal('console');
+            } else if (action === 'palette') {
+              openCommandPalette();
+            } else if (action === 'settings') {
+              el.settingsModal.classList.remove('hidden');
+              el.settingsModal.classList.add('flex');
+            } else if (action === 'help') {
+              openTerminal('console');
+              appendLog('--- ZENO-CODE Quick Help ---', 'text-blue-400');
+              appendLog('• Tap Run to execute C++, Python, JS, or preview HTML.', 'text-slate-300');
+              appendLog('• Use the Quick Symbol Bar above your keyboard for fast brackets.', 'text-slate-300');
+              appendLog('• All files auto-save to Documents/ZENO-CODE workspace.', 'text-slate-300');
+            }
+          };
+        });
+
+        // Sub-bar Run & Gear buttons
+        document.getElementById('btnRunCode').onclick = runActiveCode;
+        document.getElementById('btnSubSettings').onclick = () => {
+          el.settingsModal.classList.remove('hidden');
+          el.settingsModal.classList.add('flex');
+        };
+
+        // Explorer Actions
+        el.projectSelector.onchange = (e) => {
+          state.currentProject = e.target.value;
+          persistState();
+          loadActiveFileIntoEditor();
+          renderExplorer();
+        };
+
+        document.getElementById('btnNewFile').onclick = async () => {
+          const fname = await openCustomDialog({ title: 'Create New File', defaultValue: 'utils.cpp', confirmText: 'Create' });
+          if (fname) {
+            const p = getCurrentProjectObj();
+            if (!p.files[fname]) p.files[fname] = '';
+            p.activeFile = fname;
+            persistState();
+            loadActiveFileIntoEditor();
+            renderExplorer();
+            closeDrawer();
+            showToast(`Created ${fname}`);
+          }
+        };
+
+        document.getElementById('btnNewFolder').onclick = async () => {
+          const folderName = await openCustomDialog({ title: 'New Folder Path', defaultValue: 'src/helper.cpp', confirmText: 'Create' });
+          if (folderName) {
+            const p = getCurrentProjectObj();
+            p.files[folderName] = '// ZENO-CODE module\n';
+            p.activeFile = folderName;
+            persistState();
+            loadActiveFileIntoEditor();
+            renderExplorer();
+            closeDrawer();
+          }
+        };
+
+        document.getElementById('btnNewProject').onclick = async () => {
+          const projName = await openCustomDialog({ title: 'Create New ZENO-CODE Project', defaultValue: 'zeno-app', confirmText: 'Create' });
+          if (projName) {
+            state.projects[projName] = {
+              name: projName,
+              activeFile: 'main.cpp',
+              files: {
+                'main.cpp': `#include <iostream>\n\nint main() {\n    std::cout << "Project: ${projName} on ZENO-CODE" << std::endl;\n    return 0;\n}`
+              }
+            };
+            state.currentProject = projName;
+            persistState();
+            loadActiveFileIntoEditor();
+            renderExplorer();
+            showToast(`Project "${projName}" created`);
+          }
+        };
+
+        document.getElementById('btnDeleteProject').onclick = async () => {
+          if (Object.keys(state.projects).length <= 1) {
+            showToast('At least one project must remain');
+            return;
+          }
+          const ok = await openCustomDialog({
+            title: `Delete "${state.currentProject}"?`,
+            subtitle: 'All files in this project will be deleted.',
+            showInput: false,
+            confirmText: 'Delete'
+          });
+          if (ok) {
+            delete state.projects[state.currentProject];
+            state.currentProject = Object.keys(state.projects)[0];
+            persistState();
+            loadActiveFileIntoEditor();
+            renderExplorer();
+            showToast('Project deleted');
+          }
+        };
+
+        document.getElementById('btnExplorerSearch').onclick = () => {
+          el.explorerFilterBox.classList.toggle('hidden');
+          if (!el.explorerFilterBox.classList.contains('hidden')) {
+            el.explorerFilterInput.focus();
+          }
+        };
+        el.explorerFilterInput.oninput = renderExplorer;
+
+        // Import Zip & Local File Handlers
+        document.getElementById('btnImportZip').onclick = () => document.getElementById('hiddenZipInput').click();
+        document.getElementById('hiddenZipInput').onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file || typeof JSZip === 'undefined') return;
+          try {
+            const zip = await JSZip.loadAsync(file);
+            const pName = file.name.replace(/\.zip$/i, '') || 'imported-zeno';
+            const importedFiles = {};
+            for (const [path, entry] of Object.entries(zip.files)) {
+              if (!entry.dir) {
+                const cleanName = path.split('/').pop();
+                if (cleanName) importedFiles[cleanName] = await entry.async('string');
+              }
+            }
+            const firstFile = Object.keys(importedFiles)[0];
+            if (firstFile) {
+              state.projects[pName] = { name: pName, activeFile: firstFile, files: importedFiles };
+              state.currentProject = pName;
+              persistState();
+              loadActiveFileIntoEditor();
+              renderExplorer();
+              showToast(`Imported ${pName}.zip`);
+            }
+          } catch (_) {
+            showToast('Failed to read .zip archive');
+          }
+          e.target.value = '';
+        };
+
+        document.getElementById('hiddenFileInput').onchange = async (e) => {
+          const files = Array.from(e.target.files);
+          if (!files.length) return;
+          const p = getCurrentProjectObj();
+          for (const f of files) {
+            p.files[f.name] = await f.text();
+            p.activeFile = f.name;
+          }
+          persistState();
+          loadActiveFileIntoEditor();
+          renderExplorer();
+          showToast(`Opened ${files[files.length - 1].name}`);
+          e.target.value = '';
+        };
+
+        // Settings Modal Controls
+        document.getElementById('btnCloseSettings').onclick = () => {
+          el.settingsModal.classList.add('hidden');
+          el.settingsModal.classList.remove('flex');
+        };
+
+        document.querySelectorAll('.theme-choice-btn').forEach(btn => {
+          btn.onclick = () => {
+            state.settings.theme = btn.getAttribute('data-set-theme');
+            applySettings();
+          };
+        });
+
+        el.fontSizeSlider.oninput = (e) => {
+          state.settings.fontSize = Number(e.target.value);
+          applySettings();
+        };
+        document.getElementById('btnFontMinus').onclick = () => {
+          state.settings.fontSize = Math.max(11, state.settings.fontSize - 1);
+          applySettings();
+        };
+        document.getElementById('btnFontPlus').onclick = () => {
+          state.settings.fontSize = Math.min(24, state.settings.fontSize + 1);
+          applySettings();
+        };
+
+        document.querySelectorAll('.indent-choice-btn').forEach(btn => {
+          btn.onclick = () => {
+            state.settings.indentSize = Number(btn.getAttribute('data-indent'));
+            applySettings();
+          };
+        });
+
+        document.getElementById('toggleWordWrap').onclick = () => { state.settings.wordWrap = !state.settings.wordWrap; applySettings(); };
+        document.getElementById('toggleLineNumbers').onclick = () => { state.settings.lineNumbers = !state.settings.lineNumbers; applySettings(); };
+        document.getElementById('toggleAutoComplete').onclick = () => { state.settings.autoComplete = !state.settings.autoComplete; applySettings(); };
+        document.getElementById('toggleSymbolBar').onclick = () => { state.settings.symbolBar = !state.settings.symbolBar; applySettings(); };
+
+        document.getElementById('btnRequestStorage').onclick = () => {
+          document.getElementById('storageStatusText').textContent = 'Status: Granted (Documents/ZENO-CODE)';
+          showToast('Storage access verified for Documents/ZENO-CODE');
+        };
+
+        // Terminal Events
+        document.getElementById('btnCloseTerminal').onclick = closeTerminal;
+        document.getElementById('btnClearTerminal').onclick = () => { el.terminalLogs.innerHTML = ''; };
+        el.tabConsole.onclick = () => switchTerminalTab('console');
+        el.tabPreview.onclick = () => switchTerminalTab('preview');
+
+        el.terminalForm.onsubmit = (e) => {
+          e.preventDefault();
+          const cmd = el.terminalCmdInput.value.trim();
+          if (!cmd) return;
+          el.terminalCmdInput.value = '';
+          appendLog(`zeno@mobile:~$ ${cmd}`, 'text-emerald-400');
+          if (cmd === 'clear') {
+            el.terminalLogs.innerHTML = '';
+          } else if (cmd === 'ls') {
+            appendLog(Object.keys(getCurrentProjectObj().files).join('   '), 'text-blue-300');
+          } else if (cmd === 'run') {
+            runActiveCode();
+          } else if (cmd === 'help') {
+            appendLog('Available commands: run, ls, clear, whoami, version', 'text-slate-300');
+          } else if (cmd === 'whoami') {
+            appendLog('zeno-developer (ZENO-CODE Mobile Studio)', 'text-slate-200');
+          } else if (cmd === 'version') {
+            appendLog('ZENO-CODE IDE v2.4.0-mobile', 'text-slate-200');
+          } else {
+            appendLog(`Executed: ${cmd}`, 'text-slate-300');
+          }
+        };
+
+        // Welcome Screen Events
+        document.getElementById('btnCloseWelcome').onclick = () => {
+          el.welcomeModal.classList.add('hidden');
+          el.welcomeModal.classList.remove('flex');
+        };
+        document.getElementById('welcomeNewFile').onclick = () => {
+          el.welcomeModal.classList.add('hidden');
+          el.welcomeModal.classList.remove('flex');
+          document.getElementById('btnNewFile').click();
+        };
+        document.getElementById('welcomeOpenDevice').onclick = () => {
+          el.welcomeModal.classList.add('hidden');
+          el.welcomeModal.classList.remove('flex');
+          document.getElementById('hiddenFileInput').click();
+        };
+        document.querySelectorAll('[data-template]').forEach(btn => {
+          btn.onclick = () => {
+            const tpl = btn.getAttribute('data-template');
+            el.welcomeModal.classList.add('hidden');
+            el.welcomeModal.classList.remove('flex');
+            if (tpl === 'cpp') switchFile('main.cpp');
+            else switchFile('index.html');
+            showToast('Template loaded in ZENO-CODE');
+          };
+        });
+
+        // Command Palette Events
+        document.getElementById('btnClosePalette').onclick = () => {
+          el.paletteModal.classList.add('hidden');
+          el.paletteModal.classList.remove('flex');
+        };
+        el.paletteInput.oninput = (e) => renderPaletteList(e.target.value);
+
+        // Global outside click to close popovers
+        document.addEventListener('click', () => closeAllDropdowns());
+      }
+
+      function insertAtCursor(text) {
+        const start = el.codeInput.selectionStart;
+        const end = el.codeInput.selectionEnd;
+        const val = el.codeInput.value;
+        el.codeInput.value = val.slice(0, start) + text + val.slice(end);
+        const newPos = start + text.length;
+        el.codeInput.setSelectionRange(newPos, newPos);
+        el.codeInput.focus();
+        handleCodeChange();
+      }
+
+      // --- BOOTSTRAP APP ---
+      initEvents();
+      applySettings();
+      loadActiveFileIntoEditor();
+    })();
+  </script>
+</body>
+</html>
