@@ -10,21 +10,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
+
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Install and Sync
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build Debug APK
         run: |
-          npm install
-          npx cap sync android
-      - name: Build APK
-        run: |
-          chmod +x android/gradlew
-          cd android && ./gradlew assembleDebug
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
