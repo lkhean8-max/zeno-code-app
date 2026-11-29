@@ -55,4 +55,5 @@ try {
 
 dependencies {
     implementation files('libs/libv2ray.aar')
+    implementation 'io.github.heiher:hev-socks5-tunnel:2.7.5'
 }
