@@ -3,6 +3,7 @@ package com.fujizeno.zenocode;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.VpnService;
+import android.os.Build;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.*;
@@ -30,14 +31,18 @@ public class ZenoVpnPlugin extends Plugin {
             startServiceWithConfig(pendingConfig);
             call.resolve();
         } else {
-            call.reject("VPN Permission Denied");
+            call.reject("User denied VPN permission");
         }
     }
 
     private void startServiceWithConfig(String config) {
         Intent i = new Intent(getContext(), ZenoVpnService.class);
         i.putExtra("config", config);
-        getContext().startService(i);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getContext().startForegroundService(i);
+        } else {
+            getContext().startService(i);
+        }
     }
 
     @PluginMethod
@@ -46,6 +51,14 @@ public class ZenoVpnPlugin extends Plugin {
         i.setAction("STOP");
         getContext().startService(i);
         call.resolve();
+    }
+
+    @PluginMethod
+    public void getStatus(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("running", ZenoVpnService.isRunning);
+        ret.put("error", ZenoVpnService.lastError);
+        call.resolve(ret);
     }
 
     @PluginMethod
