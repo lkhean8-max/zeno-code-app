@@ -3,14 +3,13 @@ package com.fujizeno.zenocode;
 import android.content.Intent;
 import android.net.VpnService;
 import android.os.ParcelFileDescriptor;
+import libv2ray.CoreCallbackHandler;
+import libv2ray.CoreController;
 import libv2ray.Libv2ray;
-import libv2ray.V2RayPoint;
-import libv2ray.V2RayVPNServiceSupportsSet;
 
 public class ZenoVpnService extends VpnService {
     private ParcelFileDescriptor tunInterface;
-    private V2RayPoint v2rayPoint;
-    public static boolean isRunning = false;
+    private CoreController coreController;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -25,6 +24,7 @@ public class ZenoVpnService extends VpnService {
 
     private void startVpn(String configJson) {
         try {
+            Libv2ray.initCoreEnv(getFilesDir().getAbsolutePath(), "");
             Builder builder = new Builder();
             builder.setSession("ZENO VPN");
             builder.setMtu(1500);
@@ -35,18 +35,14 @@ public class ZenoVpnService extends VpnService {
             builder.addDisallowedApplication(getPackageName());
             tunInterface = builder.establish();
 
-            v2rayPoint = Libv2ray.newV2RayPoint(new V2RayVPNServiceSupportsSet() {
-                @Override public long shutdown() { return 0; }
-                @Override public long prepare() { return 0; }
-                @Override public boolean protect(long fd) { return ZenoVpnService.this.protect((int) fd); }
+            coreController = Libv2ray.newCoreController(new CoreCallbackHandler() {
+                @Override public long shutdown() { stopVpn(); return 0; }
                 @Override public long onEmitStatus(long l, String s) { return 0; }
-                @Override public long setup(String s) { return 0; }
-            }, false);
+                @Override public long startup() { return 0; }
+            });
 
-            v2rayPoint.setConfigureFileContent(configJson);
-            v2rayPoint.setDomainName("zeno.local");
-            v2rayPoint.runLoop(false);
-            isRunning = true;
+            int fd = tunInterface != null ? tunInterface.getFd() : 0;
+            coreController.startLoop(configJson, fd);
         } catch (Exception e) {
             e.printStackTrace();
             stopVpn();
@@ -54,8 +50,7 @@ public class ZenoVpnService extends VpnService {
     }
 
     private void stopVpn() {
-        isRunning = false;
-        try { if (v2rayPoint != null) v2rayPoint.stopLoop(); } catch (Exception ignored) {}
+        try { if (coreController != null) coreController.stopLoop(); } catch (Exception ignored) {}
         try { if (tunInterface != null) tunInterface.close(); } catch (Exception ignored) {}
         stopSelf();
     }

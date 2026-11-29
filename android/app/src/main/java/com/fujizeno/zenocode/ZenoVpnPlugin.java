@@ -6,6 +6,7 @@ import android.net.VpnService;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.*;
+import libv2ray.Libv2ray;
 
 @CapacitorPlugin(name = "ZenoVpn")
 public class ZenoVpnPlugin extends Plugin {
@@ -45,5 +46,23 @@ public class ZenoVpnPlugin extends Plugin {
         i.setAction("STOP");
         getContext().startService(i);
         call.resolve();
+    }
+
+    @PluginMethod
+    public void realPing(PluginCall call) {
+        String config = call.getString("config", "");
+        new Thread(() -> {
+            try {
+                Libv2ray.initCoreEnv(getContext().getFilesDir().getAbsolutePath(), "");
+                long delay = Libv2ray.measureOutboundDelay(config, "https://www.gstatic.com/generate_204");
+                JSObject ret = new JSObject();
+                ret.put("delay", delay);
+                call.resolve(ret);
+            } catch (Exception e) {
+                JSObject ret = new JSObject();
+                ret.put("delay", -1);
+                call.resolve(ret);
+            }
+        }).start();
     }
 }
