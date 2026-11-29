@@ -16,7 +16,7 @@ public class ZenoVpnService extends VpnService {
     private static final String TAG = "ZenoVpnService";
     private static final String CHANNEL_ID = "zeno_vpn_channel";
     private ParcelFileDescriptor tunInterface;
-    private CoreController coreController;
+    private static CoreController coreController;
     public static String lastError = "";
     public static boolean isRunning = false;
 
@@ -42,7 +42,7 @@ public class ZenoVpnService extends VpnService {
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
         Notification notif = nb.setContentTitle("ZENO VPN")
-            .setContentText("Xray Tunnel Active")
+            .setContentText("Xray Tunnel Connected")
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setOngoing(true)
             .build();
@@ -79,11 +79,22 @@ public class ZenoVpnService extends VpnService {
             int fd = tunInterface.getFd();
             coreController.startLoop(configJson, fd);
             isRunning = true;
-            Log.i(TAG, "Xray Core started with TUN FD: " + fd);
+            Log.i(TAG, "Xray Core started FD=" + fd);
         } catch (Exception e) {
             lastError = e.getMessage() != null ? e.getMessage() : e.toString();
             Log.e(TAG, "Start VPN Error: " + lastError);
             stopVpn();
+        }
+    }
+
+    public static long[] getTrafficStats() {
+        if (coreController == null || !isRunning) return new long[]{0, 0};
+        try {
+            long down = coreController.queryStats("proxy", "downlink");
+            long up = coreController.queryStats("proxy", "uplink");
+            return new long[]{down, up};
+        } catch (Exception e) {
+            return new long[]{0, 0};
         }
     }
 

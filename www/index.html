@@ -13,11 +13,12 @@ header{padding:14px 16px;background:var(--card);border-bottom:1px solid var(--bo
 .dot{width:9px;height:9px;border-radius:50%;background:var(--rose);box-shadow:0 0 8px var(--rose);transition:.3s}
 .dot.on{background:var(--emerald);box-shadow:0 0 10px var(--emerald)}
 .btn-sm{background:var(--card2);border:1px solid var(--border);color:var(--cyan);padding:6px 10px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer}
+.btn-sm:active{transform:scale(.95)}
 main{flex:1;overflow-y:auto;padding:14px 16px 85px}
 .view{display:none;animation:fade .2s ease-out}
 .view.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-.orb-wrap{position:relative;width:190px;height:190px;margin:14px auto 16px;display:flex;align-items:center;justify-content:center}
+.orb-wrap{position:relative;width:190px;height:190px;margin:12px auto 14px;display:flex;align-items:center;justify-content:center}
 .ring1,.ring2{position:absolute;border-radius:50%;pointer-events:none}
 .ring1{inset:0;border:2px dashed rgba(0,229,255,.35);animation:spin 14s linear infinite}
 .ring2{inset:14px;border:1.5px solid rgba(0,229,255,.2);animation:spinR 9s linear infinite}
@@ -39,6 +40,7 @@ main{flex:1;overflow-y:auto;padding:14px 16px 85px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .stat-lbl{font-size:10px;font-weight:700;color:var(--muted)}
 .stat-val{font-size:16px;font-weight:800;margin-top:3px}
+.stat-sub{font-size:10px;color:var(--muted);margin-top:2px;font-family:monospace}
 canvas{width:100%;height:65px;display:block;margin-top:6px}
 .srv-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 .srv-item.sel{border-color:var(--cyan);background:var(--card2)}
@@ -49,7 +51,7 @@ textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:va
 nav{position:fixed;bottom:0;left:0;right:0;height:64px;background:var(--card);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,1fr)}
 .nav-btn{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:700;cursor:pointer}
 .nav-btn.active{color:var(--cyan)}
-.toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid var(--cyan);color:#fff;padding:8px 14px;border-radius:20px;font-size:11px;font-weight:700;display:none;z-index:99}
+.toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid var(--cyan);color:#fff;padding:8px 14px;border-radius:20px;font-size:11px;font-weight:700;display:none;z-index:99;max-width:90%;text-align:center}
 </style>
 </head>
 <body>
@@ -76,7 +78,7 @@ nav{position:fixed;bottom:0;left:0;right:0;height:64px;background:var(--card);bo
 
     <div class="card srv-pick" onclick="goTab('servers')">
       <div>
-        <div style="font-size:10px;color:var(--muted);font-weight:700">SELECTED SERVER</div>
+        <div style="font-size:10px;color:var(--muted);font-weight:700">SELECTED SERVER (<span id="srv-count">0</span>)</div>
         <div style="font-size:14px;font-weight:800;margin-top:2px" id="cur-srv">No Config Selected</div>
       </div>
       <div style="color:var(--cyan);font-size:12px;font-weight:800" id="cur-ping">Select ❯</div>
@@ -84,43 +86,48 @@ nav{position:fixed;bottom:0;left:0;right:0;height:64px;background:var(--card);bo
 
     <div class="grid2">
       <div class="card" style="margin:0">
-        <div class="stat-lbl" style="color:var(--cyan)">↓ DOWNLOAD</div>
-        <div class="stat-val" id="dl">0.0 Mbps</div>
+        <div class="stat-lbl" style="color:var(--cyan)">↓ REAL DOWNLOAD</div>
+        <div class="stat-val" id="dl">0.00 Mbps</div>
+        <div class="stat-sub" id="dl-total">Total: 0.00 MB</div>
       </div>
       <div class="card" style="margin:0">
-        <div class="stat-lbl" style="color:#a78bfa">↑ UPLOAD</div>
-        <div class="stat-val" id="ul">0.0 Mbps</div>
+        <div class="stat-lbl" style="color:#a78bfa">↑ REAL UPLOAD</div>
+        <div class="stat-val" id="ul">0.00 Mbps</div>
+        <div class="stat-sub" id="ul-total">Total: 0.00 MB</div>
       </div>
     </div>
 
     <div class="card">
-      <div class="stat-lbl">REAL-TIME THROUGHPUT</div>
+      <div class="stat-lbl">XRAY CORE REAL-TIME TRAFFIC</div>
       <canvas id="wave" width="320" height="65"></canvas>
     </div>
   </div>
 
   <div class="view" id="v-servers">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span style="font-size:13px;font-weight:800">VLESS • VMESS • TROJAN</span>
-      <button class="btn-sm" onclick="pingAllReal()">⚡ Real Ping</button>
+      <span style="font-size:13px;font-weight:800">CONFIGS (<span id="list-count">0</span>)</span>
+      <div style="display:flex;gap:6px">
+        <button class="btn-sm" onclick="pingAllReal()">⚡ Real Ping</button>
+        <button class="btn-sm" style="color:var(--rose)" onclick="clearAll()">🗑 Clear</button>
+      </div>
     </div>
     <div id="srv-list"></div>
 
     <div class="card" style="margin-top:14px">
-      <div style="font-size:12px;font-weight:800">IMPORT URI (VLESS / VMESS / TROJAN / SUB)</div>
-      <textarea id="vless-in" rows="3" placeholder="Paste vless://, vmess://, trojan:// or https://..."></textarea>
-      <button class="btn-full" onclick="addInput()">+ Import Config</button>
+      <div style="font-size:12px;font-weight:800">IMPORT VLESS / VMESS / TROJAN / SUB URL</div>
+      <textarea id="vless-in" rows="3" placeholder="Paste vless://, vmess://, trojan:// or https://sub-link..."></textarea>
+      <button class="btn-full" onclick="addInput()">+ Import Now</button>
     </div>
   </div>
 
   <div class="view" id="v-settings">
     <div class="card">
-      <div style="font-size:13px;font-weight:800;color:var(--emerald)">🛡️ NATIVE XRAY CORE DIAGNOSTICS</div>
-      <div id="bridge-status" style="font-size:11px;color:var(--amber);margin-top:5px">Checking Capacitor Native Bridge...</div>
+      <div style="font-size:13px;font-weight:800;color:var(--emerald)">🛡️ XRAY ENGINE & STATS</div>
+      <div id="bridge-status" style="font-size:11px;color:var(--amber);margin-top:5px">Checking Native Bridge...</div>
     </div>
     <div class="card">
-      <div style="font-size:12px;font-weight:800;margin-bottom:6px">SYSTEM & XRAY LOGS</div>
-      <div id="logs" style="font-family:monospace;font-size:10px;color:#94a3b8;line-height:1.6;max-height:220px;overflow-y:auto"></div>
+      <div style="font-size:12px;font-weight:800;margin-bottom:6px">SYSTEM & PARSER LOGS</div>
+      <div id="logs" style="font-family:monospace;font-size:10px;color:#94a3b8;line-height:1.6;max-height:240px;overflow-y:auto"></div>
     </div>
   </div>
 </main>
@@ -135,7 +142,8 @@ nav{position:fixed;bottom:0;left:0;right:0;height:64px;background:var(--card);bo
 const ZenoVpn = window.Capacitor ? window.Capacitor.registerPlugin('ZenoVpn') : null;
 let SERVERS = JSON.parse(localStorage.getItem('zeno_servers') || '[]');
 let selectedId = SERVERS[0]?.id || null;
-let connected = false, sec = 0, timerInt = null, waveData = new Array(30).fill(5);
+let connected = false, sec = 0, statsInt = null, waveData = new Array(30).fill(4);
+let prevDown = 0, prevUp = 0;
 
 function save(){ localStorage.setItem('zeno_servers', JSON.stringify(SERVERS)); }
 function log(m){
@@ -156,6 +164,46 @@ function goTab(name){
   if(name==='servers') renderServers();
 }
 
+// Safe Base64 decoder (handles URL-safe base64 & whitespace)
+function safeAtob(str) {
+  str = str.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) str += '=';
+  return decodeURIComponent(escape(atob(str)));
+}
+
+// Bulletproof URI Splitter (supports Emoji/Spaces in #remark)
+function parseBasicUri(raw) {
+  const hashIdx = raw.indexOf("#");
+  const remark = hashIdx !== -1 ? decodeURIComponent(raw.slice(hashIdx + 1).trim()) : "";
+  const mainPart = hashIdx !== -1 ? raw.slice(0, hashIdx) : raw;
+
+  const qIdx = mainPart.indexOf("?");
+  const queryStr = qIdx !== -1 ? mainPart.slice(qIdx + 1) : "";
+  const authHost = qIdx !== -1 ? mainPart.slice(0, qIdx) : mainPart;
+
+  const protoEnd = authHost.indexOf("://");
+  const proto = authHost.slice(0, protoEnd).toLowerCase();
+  const rest = authHost.slice(protoEnd + 3);
+
+  const atIdx = rest.lastIndexOf("@");
+  const user = atIdx !== -1 ? decodeURIComponent(rest.slice(0, atIdx)) : "";
+  const hostPort = atIdx !== -1 ? rest.slice(atIdx + 1) : rest;
+
+  let host = hostPort, port = 443;
+  if (hostPort.startsWith("[")) {
+    const endBracket = hostPort.indexOf("]");
+    host = hostPort.slice(1, endBracket);
+    port = parseInt(hostPort.slice(endBracket + 2) || "443", 10);
+  } else if (hostPort.includes(":")) {
+    const parts = hostPort.split(":");
+    host = parts[0];
+    port = parseInt(parts[1] || "443", 10);
+  }
+
+  const params = new URLSearchParams(queryStr);
+  return { proto, user, host, port, params, name: remark || host };
+}
+
 function buildStream(net, secType, sni, fp, pbk, sid, path, host, serviceName) {
   const s = { network: net, security: secType };
   if (secType === "reality") {
@@ -173,47 +221,54 @@ function parseUriToXrayJson(uri) {
   let outbound = null;
 
   if (uri.startsWith("vless://")) {
-    const u = new URL(uri);
-    const p = u.searchParams;
+    const u = parseBasicUri(uri);
+    const p = u.params;
     const net = p.get("type") || "tcp";
     const secType = p.get("security") || "none";
-    const sni = p.get("sni") || u.hostname;
+    const sni = p.get("sni") || u.host;
     outbound = {
+      tag: "proxy",
       protocol: "vless",
-      settings: { vnext: [{ address: u.hostname, port: parseInt(u.port || "443", 10), users: [{ id: u.username, encryption: "none", flow: p.get("flow") || "" }] }] },
+      settings: { vnext: [{ address: u.host, port: u.port, users: [{ id: u.user, encryption: "none", flow: p.get("flow") || "" }] }] },
       streamSettings: buildStream(net, secType, sni, p.get("fp"), p.get("pbk") || "", p.get("sid") || "", p.get("path"), p.get("host"), p.get("serviceName"))
     };
   } else if (uri.startsWith("trojan://")) {
-    const u = new URL(uri);
-    const p = u.searchParams;
+    const u = parseBasicUri(uri);
+    const p = u.params;
     const net = p.get("type") || "tcp";
     const secType = p.get("security") || "tls";
-    const sni = p.get("sni") || u.hostname;
+    const sni = p.get("sni") || u.host;
     outbound = {
+      tag: "proxy",
       protocol: "trojan",
-      settings: { servers: [{ address: u.hostname, port: parseInt(u.port || "443", 10), password: decodeURIComponent(u.username) }] },
+      settings: { servers: [{ address: u.host, port: u.port, password: u.user }] },
       streamSettings: buildStream(net, secType, sni, p.get("fp"), p.get("pbk") || "", p.get("sid") || "", p.get("path"), p.get("host"), p.get("serviceName"))
     };
   } else if (uri.startsWith("vmess://")) {
-    const v = JSON.parse(atob(uri.replace("vmess://", "")));
+    const v = JSON.parse(safeAtob(uri.replace("vmess://", "")));
     const net = v.net || "tcp";
     const secType = v.tls === "tls" ? "tls" : "none";
     const sni = v.sni || v.host || v.add;
     outbound = {
+      tag: "proxy",
       protocol: "vmess",
       settings: { vnext: [{ address: v.add, port: parseInt(v.port || "443", 10), users: [{ id: v.id, alterId: parseInt(v.aid || "0", 10), security: v.scy || "auto" }] }] },
       streamSettings: buildStream(net, secType, sni, v.fp, "", "", v.path, v.host, v.path)
     };
   } else {
-    throw new Error("Unsupported protocol");
+    throw new Error("Unsupported URI scheme");
   }
 
   return JSON.stringify({
     log: { loglevel: "warning" },
+    stats: {},
+    policy: {
+      levels: { "8": { statsUserUplink: true, statsUserDownlink: true } },
+      system: { statsOutboundUplink: true, statsOutboundDownlink: true }
+    },
     dns: { servers: ["1.1.1.1", "8.8.8.8"] },
     inbounds: [
-      { tag: "tun-in", port: 0, protocol: "tun", settings: { name: "tun0", MTU: 1500, userLevel: 8 }, sniffing: { enabled: true, destOverride: ["http", "tls", "quic"] } },
-      { tag: "socks-in", port: 10808, listen: "127.0.0.1", protocol: "socks", settings: { auth: "noauth", udp: true } }
+      { tag: "socks-in", port: 10808, listen: "127.0.0.1", protocol: "socks", settings: { auth: "noauth", udp: true, userLevel: 8 }, sniffing: { enabled: true, destOverride: ["http", "tls", "quic"] } }
     ],
     outbounds: [
       outbound,
@@ -225,60 +280,115 @@ function parseUriToXrayJson(uri) {
 async function importFromClipboard() {
   try {
     const text = await navigator.clipboard.readText();
+    if (!text) return toast("Clipboard is empty");
     document.getElementById('vless-in').value = text;
-    addInput();
-  } catch (e) { goTab('servers'); toast("Paste your config link below"); }
+    await addInput();
+  } catch (e) { goTab('servers'); toast("Paste your link in the box below"); }
 }
 
 async function addInput() {
   const raw = document.getElementById('vless-in').value.trim();
-  if (!raw) return toast("Empty input");
+  if (!raw) return toast("Please paste a URI or Subscription URL");
+
+  let addedCount = 0;
+
+  // 1. Handle Subscription HTTP/HTTPS Link
   if (raw.startsWith("http://") || raw.startsWith("https://")) {
-    toast("Fetching Subscription...");
+    toast("Downloading Subscription...");
+    log("Fetching Sub: " + raw);
     try {
-      const res = await fetch(raw);
-      const text = atob((await res.text()).trim());
-      text.split(/\r?\n/).forEach(importSingleUri);
-      document.getElementById('vless-in').value = "";
-      toast("Subscription Imported!");
-    } catch (e) { toast("Sub Error: " + e.message); }
+      let bodyText = "";
+      if (ZenoVpn && ZenoVpn.fetchSub) {
+        const res = await ZenoVpn.fetchSub({ url: raw });
+        bodyText = res.data || "";
+      } else {
+        const res = await fetch(raw);
+        bodyText = await res.text();
+      }
+
+      let decodedText = bodyText;
+      if (!bodyText.includes("vless://") && !bodyText.includes("vmess://") && !bodyText.includes("trojan://")) {
+        decodedText = safeAtob(bodyText);
+      }
+
+      const lines = decodedText.split(/\r?\n/);
+      for (const line of lines) {
+        if (importSingleUri(line, true)) addedCount++;
+      }
+
+      if (addedCount > 0) {
+        document.getElementById('vless-in').value = "";
+        save(); renderServers(); updateHeaderSrv();
+        toast(`Imported ${addedCount} servers from Sub!`);
+        log(`Sub success: ${addedCount} nodes added.`);
+      } else {
+        toast("No valid VLESS/VMess/Trojan found in Sub!");
+        log("Sub error: Decoded text had 0 valid URIs.");
+      }
+    } catch (e) {
+      toast("Sub Failed: " + (e.message || e));
+      log("Sub Fetch Error: " + (e.message || e));
+    }
     return;
   }
-  raw.split(/\r?\n/).forEach(importSingleUri);
-  document.getElementById('vless-in').value = "";
+
+  // 2. Handle Single or Multi-line VLESS / VMess / Trojan URIs
+  const lines = raw.split(/\r?\n/);
+  for (const line of lines) {
+    if (importSingleUri(line, true)) addedCount++;
+  }
+
+  if (addedCount > 0) {
+    document.getElementById('vless-in').value = "";
+    save(); renderServers(); updateHeaderSrv();
+    toast(`Imported ${addedCount} config(s)!`);
+  } else {
+    toast("Invalid URI! Must start with vless://, vmess:// or trojan://");
+  }
 }
 
-function importSingleUri(uri) {
+function importSingleUri(uri, batch = false) {
   uri = uri.trim();
-  if (!uri) return;
+  if (!uri) return false;
   try {
     let name = "Node", host = "", port = 443, proto = "";
     if (uri.startsWith("vless://") || uri.startsWith("trojan://")) {
-      const u = new URL(uri);
-      name = decodeURIComponent(u.hash.replace("#", "") || u.hostname);
-      host = u.hostname; port = u.port || 443;
+      const u = parseBasicUri(uri);
+      if (!u.host) return false;
+      name = u.name; host = u.host; port = u.port;
       proto = uri.startsWith("vless://") ? "VLESS" : "TROJAN";
     } else if (uri.startsWith("vmess://")) {
-      const v = JSON.parse(atob(uri.replace("vmess://", "")));
+      const v = JSON.parse(safeAtob(uri.replace("vmess://", "")));
+      if (!v.add) return false;
       name = v.ps || v.add; host = v.add; port = v.port || 443; proto = "VMESS";
-    } else { return; }
+    } else {
+      return false;
+    }
+
     const id = Date.now() + Math.random();
     SERVERS.push({ id, name, host, port, proto, ping: 0, uri });
-    save(); selectServer(id);
-    log("Imported " + proto + ": " + name);
-  } catch (e) { toast("Invalid URI format"); }
+    selectedId = id;
+    if (!batch) { save(); renderServers(); updateHeaderSrv(); }
+    log(`Imported [${proto}] ${name} (${host}:${port})`);
+    return true;
+  } catch (e) {
+    log("Parse failed for line: " + e.message);
+    return false;
+  }
 }
 
 function renderServers(){
+  document.getElementById('list-count').textContent = SERVERS.length;
+  document.getElementById('srv-count').textContent = SERVERS.length;
   const box = document.getElementById('srv-list');
   if (!SERVERS.length) {
-    box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);font-size:12px">No configs yet. Paste vless://, vmess:// or trojan:// below!</div>`;
+    box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);font-size:12px">No configs yet. Paste vless://, vmess://, trojan:// or Sub URL below!</div>`;
     return;
   }
   box.innerHTML = SERVERS.map(s => `
     <div class="srv-item ${s.id===selectedId?'sel':''}" onclick="selectServer(${s.id})">
-      <div>
-        <div style="font-size:13px;font-weight:800">${s.name} <span class="badge">${s.proto}</span></div>
+      <div style="max-width:72%">
+        <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.name} <span class="badge">${s.proto}</span></div>
         <div class="sub-tag">${s.host}:${s.port}</div>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
@@ -295,6 +405,12 @@ function delServer(id){
   save(); renderServers(); updateHeaderSrv();
 }
 
+function clearAll(){
+  SERVERS = []; selectedId = null;
+  save(); renderServers(); updateHeaderSrv();
+  toast("Cleared all configs");
+}
+
 function selectServer(id, silent){
   selectedId = id;
   updateHeaderSrv();
@@ -302,6 +418,7 @@ function selectServer(id, silent){
 }
 
 function updateHeaderSrv(){
+  document.getElementById('srv-count').textContent = SERVERS.length;
   const s = SERVERS.find(x=>x.id===selectedId);
   document.getElementById('cur-srv').textContent = s ? s.name : "No Config Selected";
   document.getElementById('cur-ping').textContent = s ? (s.ping > 0 ? s.ping + " ms ❯" : s.proto + " ❯") : "Add ❯";
@@ -309,6 +426,7 @@ function updateHeaderSrv(){
 
 async function pingAllReal(){
   if (!ZenoVpn) return toast("Real Ping requires Native Android APK");
+  if (!SERVERS.length) return toast("No configs to ping");
   toast("Measuring Real Xray Delay...");
   for (let s of SERVERS) {
     try {
@@ -321,14 +439,14 @@ async function pingAllReal(){
   toast("Real Ping Complete!");
 }
 
+function formatBytesMB(bytes) {
+  return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+}
+
 async function toggleVpn(){
   const s = SERVERS.find(x=>x.id===selectedId);
   if (!s && !connected) { goTab('servers'); return toast("Please add/select a config first!"); }
-
-  if (!ZenoVpn) {
-    goTab('settings');
-    return toast("Native Plugin not found! Build APK first.");
-  }
+  if (!ZenoVpn) { goTab('settings'); return toast("Native Plugin not found! Build APK first."); }
 
   const app = document.getElementById('app');
   const dot = document.getElementById('dot');
@@ -336,35 +454,60 @@ async function toggleVpn(){
   if (!connected) {
     try {
       const xrayJson = parseUriToXrayJson(s.uri);
-      document.getElementById('st-txt').textContent = "REQUESTING VPN PERMISSION...";
-      log("Calling Native ZenoVpn.connect()...");
+      document.getElementById('st-txt').textContent = "STARTING XRAY CORE...";
+      log("Starting Native VPN for: " + s.name);
       await ZenoVpn.connect({ config: xrayJson });
 
       setTimeout(async () => {
         const st = await ZenoVpn.getStatus();
         if (st.error) {
           log("Xray Error: " + st.error);
-          toast("Xray Error: " + st.error);
-          document.getElementById('st-txt').textContent = "FAILED: " + st.error;
+          toast("Failed: " + st.error);
+          document.getElementById('st-txt').textContent = "ERROR: " + st.error;
           return;
         }
         connected = true;
+        prevDown = 0; prevUp = 0; sec = 0;
         app.classList.add('connected');
         dot.classList.add('on');
         document.getElementById('orb-lbl').textContent = "PROTECTED";
-        document.getElementById('st-txt').textContent = "CONNECTED • VPN TUNNEL ACTIVE";
-        log("Native VPN Tunnel Active!");
-        timerInt = setInterval(()=>{
+        document.getElementById('st-txt').textContent = "CONNECTED • XRAY TUNNEL ACTIVE";
+        log("Connected! Polling real Xray traffic stats...");
+
+        statsInt = setInterval(async ()=>{
           sec++;
           const h = String(Math.floor(sec/3600)).padStart(2,'0');
           const m = String(Math.floor((sec%3600)/60)).padStart(2,'0');
           const sc = String(sec%60).padStart(2,'0');
-          document.getElementById('timer').textContent = `${h}:${m}:${s}`;
+          document.getElementById('timer').textContent = `${h}:${m}:${sc}`;
+
+          const cur = await ZenoVpn.getStatus();
+          if (!cur.running && sec > 2) {
+            toggleVpn();
+            return;
+          }
+          const downBytes = cur.downlink || 0;
+          const upBytes = cur.uplink || 0;
+          const downDiff = Math.max(0, downBytes - prevDown);
+          const upDiff = Math.max(0, upBytes - prevUp);
+          prevDown = downBytes; prevUp = upBytes;
+
+          const dlMbps = ((downDiff * 8) / 1000000).toFixed(2);
+          const ulMbps = ((upDiff * 8) / 1000000).toFixed(2);
+
+          document.getElementById('dl').textContent = dlMbps + " Mbps";
+          document.getElementById('ul').textContent = ulMbps + " Mbps";
+          document.getElementById('dl-total').textContent = "Total: " + formatBytesMB(downBytes);
+          document.getElementById('ul-total').textContent = "Total: " + formatBytesMB(upBytes);
+
+          waveData.push(Math.min(58, 4 + parseFloat(dlMbps) * 4));
+          waveData.shift();
+          drawWave();
         }, 1000);
-      }, 800);
+      }, 900);
     } catch (err) {
       log("Connect Error: " + JSON.stringify(err));
-      toast("Denied or Error: " + (err.message || err));
+      toast("Error: " + (err.message || err));
       document.getElementById('st-txt').textContent = "DISCONNECTED • READY";
     }
   } else {
@@ -374,9 +517,11 @@ async function toggleVpn(){
     dot.classList.remove('on');
     document.getElementById('orb-lbl').textContent = "CONNECT";
     document.getElementById('st-txt').textContent = "DISCONNECTED • READY";
-    clearInterval(timerInt); sec = 0;
+    clearInterval(statsInt); sec = 0;
     document.getElementById('timer').textContent = "00:00:00";
-    log("Native VPN Tunnel stopped.");
+    document.getElementById('dl').textContent = "0.00 Mbps";
+    document.getElementById('ul').textContent = "0.00 Mbps";
+    log("VPN Disconnected.");
   }
 }
 
@@ -395,10 +540,10 @@ function drawWave(){
 }
 
 if (ZenoVpn) {
-  document.getElementById('bridge-status').textContent = "✅ Native ZenoVpn Plugin Registered & Ready!";
+  document.getElementById('bridge-status').textContent = "✅ Native ZenoVpn + Real Stats + Native Sub Fetcher Active";
   document.getElementById('bridge-status').style.color = "var(--emerald)";
 } else {
-  document.getElementById('bridge-status').textContent = "❌ Running outside Capacitor Native Bridge";
+  document.getElementById('bridge-status').textContent = "❌ Running outside Capacitor Native APK";
 }
 updateHeaderSrv();
 drawWave();
