@@ -1,2353 +1,283 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="km">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#ffffff" id="meta-theme-color" />
-  <title>ZENO-CODE Mobile IDE</title>
-  <style>
-    /* ==================== 1. DESIGN TOKENS & THEMES ==================== */
-    :root, [data-theme="light"] {
-      --bg-app: #ffffff;
-      --bg-sub: #f8fafc;
-      --bg-card: #ffffff;
-      --bg-pill: #f1f5f9;
-      --bg-pill-active: #eff6ff;
-      --bg-gutter: #f8fafc;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --text-main: #0f172a;
-      --text-sub: #64748b;
-      --text-muted: #94a3b8;
-      --primary: #1a66ff;
-      --primary-hover: #1557db;
-      --primary-soft: rgba(26, 102, 255, 0.12);
-      --green: #0d9448;
-      --red: #ef4444;
-      --shadow-pop: 0 12px 32px -4px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
-      --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
-
-      /* Syntax Highlighting - Crisp Light */
-      --syn-kw: #7c3aed;
-      --syn-str: #059669;
-      --syn-num: #d97706;
-      --syn-com: #94a3b8;
-      --syn-fn: #1a66ff;
-      --syn-tag: #e11d48;
-      --syn-type: #0284c7;
-      --caret: #1a66ff;
-      --selection: rgba(26, 102, 255, 0.2);
-    }
-
-    [data-theme="dark"] {
-      --bg-app: #0d1117;
-      --bg-sub: #161b22;
-      --bg-card: #1c2128;
-      --bg-pill: #21262d;
-      --bg-pill-active: rgba(47, 129, 247, 0.16);
-      --bg-gutter: #0d1117;
-      --border: #21262d;
-      --border-strong: #30363d;
-      --text-main: #f0f6fc;
-      --text-sub: #8b949e;
-      --text-muted: #6e7681;
-      --primary: #2f81f7;
-      --primary-hover: #1f6feb;
-      --primary-soft: rgba(47, 129, 247, 0.16);
-      --green: #16a34a;
-      --red: #f85149;
-      --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.65);
-      --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.8);
-
-      /* Syntax Highlighting - ZENO-CODE Dark */
-      --syn-kw: #ff7b72;
-      --syn-str: #a5d6ff;
-      --syn-num: #79c0ff;
-      --syn-com: #6e7681;
-      --syn-fn: #d2a8ff;
-      --syn-tag: #7ee787;
-      --syn-type: #79c0ff;
-      --caret: #58a6ff;
-      --selection: rgba(56, 139, 253, 0.28);
-    }
-
-    [data-theme="tokyo"] {
-      --bg-app: #1a1b26;
-      --bg-sub: #16161e;
-      --bg-card: #24283b;
-      --bg-pill: #292e42;
-      --bg-pill-active: rgba(122, 162, 247, 0.18);
-      --bg-gutter: #1a1b26;
-      --border: #292e42;
-      --border-strong: #414868;
-      --text-main: #c0caf5;
-      --text-sub: #9aa5ce;
-      --text-muted: #565f89;
-      --primary: #7aa2f7;
-      --primary-hover: #5d87e8;
-      --primary-soft: rgba(122, 162, 247, 0.18);
-      --green: #10b981;
-      --red: #f7768e;
-      --shadow-pop: 0 16px 40px rgba(10, 10, 18, 0.7);
-      --shadow-modal: 0 24px 60px rgba(10, 10, 18, 0.85);
-
-      /* Syntax Highlighting - Tokyo Night */
-      --syn-kw: #bb9af7;
-      --syn-str: #9ece6a;
-      --syn-num: #ff9e64;
-      --syn-com: #565f89;
-      --syn-fn: #7aa2f7;
-      --syn-tag: #f7768e;
-      --syn-type: #2ac3de;
-      --caret: #7aa2f7;
-      --selection: rgba(122, 162, 247, 0.26);
-    }
-
-    /* ==================== 2. RESET & BASE LAYOUT (ZERO CDN) ==================== */
-    *, *::before, *::after {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--bg-app);
-      color: var(--text-main);
-      user-select: none;
-      -webkit-user-select: none;
-      --font-size: 14px;
-      --line-height: 22px;
-      --mono-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    }
-
-    svg {
-      display: block;
-      flex-shrink: 0;
-    }
-
-    button, input, select, textarea {
-      font-family: inherit;
-      outline: none;
-    }
-
-    .app-shell {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-    }
-
-    .tap {
-      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, opacity 0.15s ease;
-      cursor: pointer;
-    }
-    .tap:active {
-      transform: scale(0.93);
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .no-scroll::-webkit-scrollbar { display: none; }
-    .no-scroll { -ms-overflow-style: none; scrollbar-width: none; }
-
-    /* ==================== 3. TOP HEADER BAR ==================== */
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 54px;
-      padding: 0 10px;
-      background: var(--bg-app);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-      z-index: 30;
-    }
-
-    .bar-group {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .icon-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      border: none;
-      background: transparent;
-      color: var(--text-sub);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-    }
-    .icon-btn svg {
-      width: 20px;
-      height: 20px;
-    }
-
-    .pill-divider {
-      width: 3.5px;
-      height: 22px;
-      border-radius: 99px;
-      background: var(--text-main);
-      margin: 0 2px;
-    }
-
-    .save-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 14px;
-      border: none;
-      background: var(--primary);
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 8px rgba(26, 102, 255, 0.28);
-    }
-    .save-btn svg {
-      width: 19px;
-      height: 19px;
-    }
-
-    .export-pill {
-      height: 36px;
-      padding: 0 11px;
-      border-radius: 99px;
-      border: 1px solid var(--border);
-      background: var(--bg-app);
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .export-pill svg {
-      width: 16px;
-      height: 16px;
-    }
-
-    /* ==================== 4. SUB-HEADER TAB BAR ==================== */
-    .sub-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 46px;
-      padding: 0 12px;
-      background: var(--bg-sub);
-      border-bottom: 1px solid var(--border);
-      gap: 8px;
-      flex-shrink: 0;
-      overflow-x: auto;
-    }
-
-    .file-tab-pill {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 4px 12px 4px 7px;
-      border-radius: 99px;
-      background: var(--bg-app);
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
-    .lang-badge {
-      font-size: 11px;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: var(--primary-soft);
-      color: var(--primary);
-      letter-spacing: -0.2px;
-    }
-
-    .tab-filename {
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--text-main);
-    }
-
-    .save-status {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-sub);
-      flex-shrink: 0;
-    }
-
-    .run-btn {
-      height: 32px;
-      padding: 0 14px;
-      border-radius: 99px;
-      border: none;
-      background: var(--green);
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-      box-shadow: 0 2px 6px rgba(13, 148, 72, 0.25);
-    }
-    .run-btn svg {
-      width: 12px;
-      height: 12px;
-    }
-
-    .lang-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-sub);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    /* ==================== 5. FIND & REPLACE BAR ==================== */
-    .find-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      background: var(--bg-sub);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-    .find-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex: 1;
-      min-width: 190px;
-    }
-    .find-input {
-      flex: 1;
-      height: 34px;
-      padding: 0 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-app);
-      color: var(--text-main);
-      font-size: 13px;
-    }
-    .find-btn {
-      height: 34px;
-      padding: 0 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-app);
-      color: var(--text-main);
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .find-btn.primary {
-      background: var(--primary);
-      color: #ffffff;
-      border-color: var(--primary);
-    }
-
-    /* ==================== 6. ZERO-LAG 60FPS CODE EDITOR CORE ==================== */
-    .editor-stage {
-      position: relative;
-      flex: 1;
-      display: flex;
-      width: 100%;
-      overflow: hidden;
-      background: var(--bg-app);
-    }
-
-    .line-gutter {
-      width: 44px;
-      padding: 12px 8px 12px 4px;
-      background: var(--bg-gutter);
-      border-right: 1px solid var(--border);
-      color: var(--primary);
-      font-family: var(--mono-font);
-      font-size: calc(var(--font-size) * 0.9);
-      line-height: var(--line-height);
-      text-align: right;
-      overflow: hidden;
-      flex-shrink: 0;
-      opacity: 0.78;
-    }
-
-    .editor-scroll-wrap {
-      position: relative;
-      flex: 1;
-      height: 100%;
-      overflow: hidden;
-    }
-
-    .code-layer {
-      position: absolute;
-      inset: 0;
-      margin: 0;
-      padding: 12px 14px;
-      border: 0;
-      font-family: var(--mono-font);
-      font-size: var(--font-size);
-      line-height: var(--line-height);
-      letter-spacing: 0px;
-      tab-size: 2;
-      -moz-tab-size: 2;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-      overflow-wrap: break-word;
-      overflow: auto;
-    }
-
-    .code-layer.nowrap {
-      white-space: pre;
-      word-wrap: normal;
-      overflow-wrap: normal;
-    }
-
-    /* Syntax Highlight Backdrop */
-    #code-backdrop {
-      pointer-events: none;
-      color: var(--text-main);
-      z-index: 1;
-    }
-
-    /* Transparent Native Input Textarea (60fps Hardware Typing) */
-    #code-textarea {
-      background: transparent;
-      color: transparent;
-      caret-color: var(--caret);
-      resize: none;
-      z-index: 2;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    #code-textarea::selection {
-      background: var(--selection);
-      color: transparent;
-    }
-
-    /* Syntax Token Colors */
-    .tk-kw { color: var(--syn-kw); font-weight: 600; }
-    .tk-str { color: var(--syn-str); }
-    .tk-num { color: var(--syn-num); }
-    .tk-com { color: var(--syn-com); font-style: italic; }
-    .tk-fn { color: var(--syn-fn); }
-    .tk-tag { color: var(--syn-tag); }
-    .tk-type { color: var(--syn-type); }
-
-    /* ==================== 7. SMART INTELLISENSE POPUP BAR ==================== */
-    .intellisense-bar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      background: var(--bg-card);
-      border-top: 1px solid var(--border);
-      overflow-x: auto;
-      flex-shrink: 0;
-      z-index: 25;
-      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.04);
-    }
-
-    .intel-chip {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      height: 32px;
-      padding: 0 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-sub);
-      color: var(--text-main);
-      font-family: var(--mono-font);
-      font-size: 12.5px;
-      font-weight: 600;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .intel-chip:first-child {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-    }
-    .intel-tag {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 9.5px;
-      font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 5px;
-      text-transform: uppercase;
-      background: var(--primary);
-      color: #ffffff;
-    }
-    .intel-tag.snip { background: var(--green); }
-    .intel-tag.var { background: #d97706; }
-
-    /* ==================== 8. BOTTOM QUICK SYMBOL BAR ==================== */
-    .symbol-bar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 10px;
-      background: var(--bg-sub);
-      border-top: 1px solid var(--border);
-      overflow-x: auto;
-      flex-shrink: 0;
-      z-index: 25;
-    }
-
-    .sym-btn {
-      min-width: 38px;
-      height: 38px;
-      padding: 0 10px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--bg-app);
-      color: var(--text-main);
-      font-family: var(--mono-font);
-      font-size: 14px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-    }
-
-    /* ==================== 9. POPOVER DROPDOWNS ==================== */
-    .dropdown-card {
-      position: fixed;
-      top: 52px;
-      right: 10px;
-      width: 245px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 6px;
-      box-shadow: var(--shadow-pop);
-      z-index: 60;
-      opacity: 0;
-      transform: translate3d(0, -8px, 0) scale(0.95);
-      pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .dropdown-card.export-pos {
-      right: 52px;
-    }
-    .dropdown-card.open {
-      opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1);
-      pointer-events: auto;
-    }
-
-    .menu-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border: none;
-      border-radius: 12px;
-      background: transparent;
-      color: var(--text-main);
-      font-size: 14px;
-      font-weight: 500;
-      text-align: left;
-    }
-    .menu-item svg {
-      width: 18px;
-      height: 18px;
-      color: var(--primary);
-    }
-    .menu-sep {
-      height: 1px;
-      background: var(--border);
-      margin: 5px 8px;
-    }
-
-    /* ==================== 10. LEFT EXPLORER DRAWER ==================== */
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.42);
-      z-index: 50;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.24s ease;
-    }
-    .backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .drawer {
-      position: fixed;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      width: 84%;
-      max-width: 340px;
-      background: var(--bg-app);
-      border-right: 1px solid var(--border);
-      z-index: 55;
-      display: flex;
-      flex-direction: column;
-      transform: translate3d(-102%, 0, 0);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
-    .drawer.open {
-      transform: translate3d(0, 0, 0);
-    }
-
-    .drawer-top {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .proj-select {
-      flex: 1;
-      min-width: 0;
-      height: 40px;
-      padding: 0 12px;
-      border-radius: 14px;
-      border: 2px solid var(--primary);
-      background: var(--bg-app);
-      color: var(--text-main);
-      font-size: 13.5px;
-      font-weight: 700;
-    }
-
-    .trash-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--bg-app);
-      color: var(--red);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .trash-btn svg { width: 18px; height: 18px; }
-
-    .import-btn {
-      height: 40px;
-      padding: 0 11px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--bg-app);
-      color: var(--text-main);
-      font-size: 12px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-    .import-btn svg { width: 16px; height: 16px; color: var(--primary); }
-
-    .explorer-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 14px;
-      background: var(--bg-sub);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .explorer-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-sub);
-    }
-
-    .explorer-actions {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-    }
-
-    .exp-btn {
-      height: 30px;
-      min-width: 30px;
-      padding: 0 6px;
-      border-radius: 8px;
-      border: none;
-      background: transparent;
-      color: var(--text-sub);
-      font-size: 13px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .exp-btn svg { width: 16px; height: 16px; }
-    .exp-btn.blue { color: var(--primary); }
-
-    .file-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .file-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: transparent;
-    }
-    .file-row.active {
-      background: var(--bg-pill-active);
-    }
-    .file-row-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      flex: 1;
-    }
-    .file-row-name {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-main);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .file-row.active .file-row-name {
-      color: var(--primary);
-    }
-
-    /* ==================== 11. MODALS & BOTTOM SHEETS ==================== */
-    .modal-wrap {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.48);
-      z-index: 70;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-    .modal-wrap.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .modal-box {
-      width: 100%;
-      max-width: 400px;
-      max-height: 88dvh;
-      overflow-y: auto;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 26px;
-      padding: 20px;
-      box-shadow: var(--shadow-modal);
-      transform: translate3d(0, 14px, 0) scale(0.95);
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .modal-wrap.open .modal-box {
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-
-    .modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 16px;
-    }
-    .modal-title {
-      font-size: 17px;
-      font-weight: 700;
-      margin: 0;
-    }
-
-    .setting-block {
-      margin-bottom: 18px;
-    }
-    .setting-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .setting-label {
-      font-size: 14px;
-      font-weight: 600;
-      display: block;
-    }
-    .setting-desc {
-      font-size: 12px;
-      color: var(--text-sub);
-      display: block;
-      margin-top: 2px;
-    }
-
-    .theme-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .pill-choice {
-      padding: 10px 6px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--bg-app);
-      color: var(--text-main);
-      font-size: 12px;
-      font-weight: 600;
-      text-align: center;
-    }
-    .pill-choice.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #ffffff;
-    }
-
-    .slider-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-top: 8px;
-    }
-    .step-btn {
-      width: 40px;
-      height: 36px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--bg-app);
-      color: var(--text-main);
-      font-size: 16px;
-      font-weight: 700;
-    }
-    input[type="range"] {
-      flex: 1;
-      accent-color: var(--primary);
-      height: 5px;
-    }
-
-    /* Toggle Switch */
-    .switch {
-      width: 46px;
-      height: 26px;
-      border-radius: 99px;
-      border: none;
-      background: var(--border-strong);
-      padding: 3px;
-      display: flex;
-      align-items: center;
-      flex-shrink: 0;
-      transition: background 0.2s ease;
-    }
-    .switch.on {
-      background: var(--primary);
-    }
-    .switch-knob {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #ffffff;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .switch.on .switch-knob {
-      transform: translate3d(20px, 0, 0);
-    }
-
-    .storage-box {
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    /* Integrated Terminal Sheet */
-    .terminal-sheet {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 56dvh;
-      background: #0b0f17;
-      color: #e2e8f0;
-      border-top: 1px solid #1e293b;
-      border-radius: 22px 22px 0 0;
-      z-index: 65;
-      display: flex;
-      flex-direction: column;
-      transform: translate3d(0, 102%, 0);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
-    .terminal-sheet.open {
-      transform: translate3d(0, 0, 0);
-    }
-
-    .term-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      border-bottom: 1px solid #1e293b;
-    }
-    .term-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 14px;
-      font-family: var(--mono-font);
-      font-size: 12.5px;
-      line-height: 1.55;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .term-form {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 12px;
-      border-top: 1px solid #1e293b;
-    }
-    .term-input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: #f8fafc;
-      font-family: var(--mono-font);
-      font-size: 13px;
-    }
-
-    /* Toast Notification */
-    .toast {
-      position: fixed;
-      bottom: 62px;
-      left: 50%;
-      transform: translate3d(-50%, 16px, 0);
-      background: #111827;
-      color: #ffffff;
-      padding: 10px 18px;
-      border-radius: 14px;
-      font-size: 13px;
-      font-weight: 500;
-      white-space: nowrap;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 90;
-      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .toast.show {
-      opacity: 1;
-      transform: translate3d(-50%, 0, 0);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ZENO VPN</title>
+<style>
+:root{--bg:#090d16;--card:#111827;--card2:#182236;--border:#24324d;--cyan:#00e5ff;--emerald:#10b981;--amber:#f59e0b;--rose:#f43f5e;--text:#f8fafc;--muted:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+header{padding:14px 16px;background:var(--card);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;letter-spacing:.5px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--rose);box-shadow:0 0 8px var(--rose);transition:.3s}
+.dot.on{background:var(--emerald);box-shadow:0 0 10px var(--emerald)}
+.h-btns{display:flex;gap:8px}
+.btn-sm{background:var(--card2);border:1px solid var(--border);color:var(--cyan);padding:6px 10px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer}
+.btn-sm:active{transform:scale(.95)}
+main{flex:1;overflow-y:auto;padding:14px 16px 85px}
+.view{display:none;animation:fade .2s ease-out}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.orb-wrap{position:relative;width:190px;height:190px;margin:14px auto 16px;display:flex;align-items:center;justify-content:center}
+.ring1,.ring2{position:absolute;border-radius:50%;pointer-events:none}
+.ring1{inset:0;border:2px dashed rgba(0,229,255,.35);animation:spin 14s linear infinite}
+.ring2{inset:14px;border:1.5px solid rgba(0,229,255,.2);animation:spinR 9s linear infinite}
+.connected .ring1{border-color:rgba(16,185,129,.5)}
+.connected .ring2{border-color:rgba(16,185,129,.4)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinR{to{transform:rotate(-360deg)}}
+.orb{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#1e293b,#0f172a);border:3px solid var(--cyan);box-shadow:0 0 25px rgba(0,229,255,.25);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform .15s,border-color .3s,box-shadow .3s}
+.orb:active{transform:scale(.94)}
+.connected .orb{border-color:var(--emerald);box-shadow:0 0 30px rgba(16,185,129,.4)}
+.orb svg{width:38px;height:38px;stroke:var(--cyan);transition:.3s}
+.connected .orb svg{stroke:var(--emerald)}
+.orb span{font-size:11px;font-weight:800;letter-spacing:1px}
+.status-txt{text-align:center;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.timer{text-align:center;font-family:monospace;font-size:20px;font-weight:800;color:var(--cyan);margin-bottom:14px}
+.connected .timer{color:var(--emerald)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.srv-pick{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-lbl{font-size:10px;font-weight:700;color:var(--muted)}
+.stat-val{font-size:16px;font-weight:800;margin-top:3px}
+canvas{width:100%;height:65px;display:block;margin-top:6px}
+.srv-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.srv-item.sel{border-color:var(--cyan);background:var(--card2)}
+.badge{font-size:9px;font-weight:800;padding:2px 6px;border-radius:5px;background:rgba(0,229,255,.12);color:var(--cyan);border:1px solid rgba(0,229,255,.35)}
+.lock-tag{font-size:10px;color:var(--emerald);font-weight:700;margin-top:3px}
+textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px;border-radius:10px;font-size:12px;margin-top:8px;outline:none}
+.btn-full{width:100%;background:var(--cyan);color:#090d16;border:none;padding:11px;border-radius:10px;font-weight:800;font-size:12px;margin-top:9px;cursor:pointer}
+nav{position:fixed;bottom:0;left:0;right:0;height:64px;background:var(--card);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,1fr)}
+.nav-btn{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:700;cursor:pointer}
+.nav-btn.active{color:var(--cyan)}
+.toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid var(--cyan);color:#fff;padding:8px 14px;border-radius:20px;font-size:11px;font-weight:700;display:none;z-index:99}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:20px;z-index:100}
+.modal.show{display:flex}
+.modal-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;width:100%;max-width:340px}
+</style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- ==================== 1. TOP HEADER BAR ==================== -->
-    <header class="top-bar">
-      <div class="bar-group">
-        <button id="btn-drawer" class="icon-btn tap" aria-label="Explorer">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
-            <path d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-
-        <div class="pill-divider"></div>
-
-        <button id="btn-save" class="save-btn tap" aria-label="Save">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4z" />
-            <path d="M17 21v-8H7v8M7 3v5h8" />
-          </svg>
-        </button>
-
-        <button id="btn-undo" class="icon-btn tap" aria-label="Undo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 14L4 9l5-5" />
-            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-          </svg>
-        </button>
-
-        <button id="btn-redo" class="icon-btn tap" aria-label="Redo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M15 14l5-5-5-5" />
-            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
-          </svg>
-        </button>
-
-        <button id="btn-find" class="icon-btn tap" aria-label="Find">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="bar-group">
-        <button id="btn-export-drop" class="export-pill tap" aria-label="Export">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 10l5 5 5-5M12 15V3" />
-          </svg>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </button>
-
-        <button id="btn-theme-quick" class="icon-btn tap" aria-label="Toggle Theme">
-          <svg id="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-          <svg id="ico-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="12" cy="12" r="5" />
-            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-          </svg>
-        </button>
-
-        <button id="btn-more-drop" class="icon-btn tap" aria-label="More Options">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="12" cy="5" r="1.9" />
-            <circle cx="12" cy="12" r="1.9" />
-            <circle cx="12" cy="19" r="1.9" />
-          </svg>
-        </button>
-      </div>
-    </header>
-
-    <!-- ==================== 2. SUB-HEADER TAB & RUN BAR ==================== -->
-    <div class="sub-bar no-scroll">
-      <div class="bar-group" style="gap: 8px;">
-        <div class="file-tab-pill">
-          <span id="ui-lang-badge" class="lang-badge">C+</span>
-          <span id="ui-tab-name" class="tab-filename">main.cpp</span>
-        </div>
-        <span id="ui-save-state" class="save-status">Saved</span>
-      </div>
-
-      <div class="bar-group" style="gap: 8px;">
-        <button id="btn-run" class="run-btn tap">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-          <span>Run</span>
-        </button>
-        <span id="ui-lang-name" class="lang-label">C / C++</span>
-        <button id="btn-settings-gear" class="icon-btn tap" style="width:32px;height:32px;" aria-label="Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- ==================== 3. COLLAPSIBLE FIND & REPLACE BAR ==================== -->
-    <div id="find-panel" class="find-bar hidden">
-      <div class="find-row">
-        <input id="inp-find" class="find-input" type="text" placeholder="Find in file..." />
-        <button id="btn-find-next" class="find-btn tap">Next</button>
-      </div>
-      <div class="find-row">
-        <input id="inp-replace" class="find-input" type="text" placeholder="Replace with..." />
-        <button id="btn-replace-all" class="find-btn primary tap">Replace All</button>
-        <button id="btn-find-close" class="icon-btn tap" style="width:32px;height:32px;">✕</button>
-      </div>
-    </div>
-
-    <!-- ==================== 4. 60FPS CODE EDITOR STAGE ==================== -->
-    <main class="editor-stage">
-      <div id="line-gutter" class="line-gutter">1</div>
-      <div class="editor-scroll-wrap">
-        <pre id="code-backdrop" class="code-layer" aria-hidden="true"></pre>
-        <textarea id="code-textarea" class="code-layer" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
-      </div>
-    </main>
-
-    <!-- ==================== 5. SMART INTELLISENSE BAR ==================== -->
-    <div id="intellisense-bar" class="intellisense-bar no-scroll hidden"></div>
-
-    <!-- ==================== 6. QUICK SYMBOL BAR ==================== -->
-    <div id="symbol-bar" class="symbol-bar no-scroll">
-      <button class="sym-btn tap" data-sym="TAB">Tab</button>
-      <button class="sym-btn tap" data-sym="{">{</button>
-      <button class="sym-btn tap" data-sym="}">}</button>
-      <button class="sym-btn tap" data-sym="(">(</button>
-      <button class="sym-btn tap" data-sym=")">)</button>
-      <button class="sym-btn tap" data-sym="[">[</button>
-      <button class="sym-btn tap" data-sym="]">]</button>
-      <button class="sym-btn tap" data-sym=";">;</button>
-      <button class="sym-btn tap" data-sym='"'>"</button>
-      <button class="sym-btn tap" data-sym="'">'</button>
-      <button class="sym-btn tap" data-sym="<">&lt;</button>
-      <button class="sym-btn tap" data-sym=">">&gt;</button>
-      <button class="sym-btn tap" data-sym="/">/</button>
-      <button class="sym-btn tap" data-sym="=">=</button>
-      <button class="sym-btn tap" data-sym="#">#</button>
-      <button class="sym-btn tap" data-sym="&amp;">&amp;</button>
-      <button class="sym-btn tap" data-sym="|">|</button>
-    </div>
+<header>
+  <div class="brand"><div class="dot" id="dot"></div>ZENO VPN</div>
+  <div class="h-btns">
+    <button class="btn-sm" onclick="toast('Cloud Sync Ready for Worker')">↻ Sync</button>
+    <button class="btn-sm" style="color:var(--amber)" onclick="openUpdate()">⬆ Update</button>
   </div>
+</header>
+<div class="toast" id="toast"></div>
 
-  <!-- ==================== EXPORT DROPDOWN MENU ==================== -->
-  <div id="drop-export" class="dropdown-card export-pos">
-    <button id="act-dl-file" class="menu-item tap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 10l5 5 5-5M12 15V3" />
-      </svg>
-      <span id="lbl-dl-file">Download file (main.cpp)</span>
-    </button>
-    <button id="act-dl-zip" class="menu-item tap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 8v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8M3 4h18v4H3zM10 12h4" />
-      </svg>
-      <span>Download project as .zip</span>
-    </button>
-    <button id="act-share" class="menu-item tap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
-        <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98" />
-      </svg>
-      <span>Share</span>
-    </button>
-  </div>
-
-  <!-- ==================== THREE-DOTS MORE MENU ==================== -->
-  <div id="drop-more" class="dropdown-card">
-    <button class="menu-item tap" data-act="welcome">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
-      </svg>
-      <span>Welcome Screen</span>
-    </button>
-    <button class="menu-item tap" data-act="save-as">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4z" />
-        <path d="M17 21v-8H7v8M7 3v5h8" />
-      </svg>
-      <span>Save As...</span>
-    </button>
-    <button class="menu-item tap" data-act="open-file">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
-        <path d="M12 11v5m-2-2l2-2 2 2" />
-      </svg>
-      <span>Open File from Device</span>
-    </button>
-    <button class="menu-item tap" data-act="open-folder">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
-      </svg>
-      <span>Open Folder as Project</span>
-    </button>
-    <div class="menu-sep"></div>
-    <button class="menu-item tap" data-act="terminal">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 17l6-5-6-5M12 19h8" />
-      </svg>
-      <span>Terminal</span>
-    </button>
-    <button class="menu-item tap" data-act="palette">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z" />
-      </svg>
-      <span>Command Palette</span>
-    </button>
-    <button class="menu-item tap" data-act="settings">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="3" />
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-      </svg>
-      <span>Settings</span>
-    </button>
-    <button class="menu-item tap" data-act="help">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />
-      </svg>
-      <span>Help</span>
-    </button>
-  </div>
-
-  <!-- ==================== LEFT EXPLORER DRAWER ==================== -->
-  <div id="drawer-backdrop" class="backdrop"></div>
-  <aside id="left-drawer" class="drawer">
-    <div class="drawer-top">
-      <select id="sel-project" class="proj-select" aria-label="Select Project"></select>
-      <button id="btn-del-proj" class="trash-btn tap" aria-label="Delete Project">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14z" />
-        </svg>
-      </button>
-      <button id="btn-import-files" class="import-btn tap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M12 4v11m0-11l-4 4m4-4l4 4" />
-        </svg>
-        <span>Import</span>
+<main id="app">
+  <!-- HOME VIEW -->
+  <div class="view active" id="v-home">
+    <div class="orb-wrap">
+      <div class="ring1"></div><div class="ring2"></div>
+      <button class="orb" onclick="toggleVpn()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+        <span id="orb-lbl">CONNECT</span>
       </button>
     </div>
+    <div class="status-txt" id="st-txt">DISCONNECTED • READY</div>
+    <div class="timer" id="timer">00:00:00</div>
 
-    <div class="explorer-bar">
-      <span class="explorer-title">Explorer</span>
-      <div class="explorer-actions">
-        <button id="btn-add-file" class="exp-btn tap" title="New File">+</button>
-        <button id="btn-add-folder" class="exp-btn tap" title="New Folder">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
-            <path d="M12 11v4m-2-2h4" />
-          </svg>
-        </button>
-        <button id="btn-add-proj" class="exp-btn blue tap">+ Project</button>
-        <button id="btn-exp-search" class="exp-btn tap" title="Search Files">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
-          </svg>
-        </button>
-        <button id="btn-close-drawer" class="exp-btn tap" title="Close">✕</button>
+    <div class="card srv-pick" onclick="goTab('servers')">
+      <div>
+        <div style="font-size:10px;color:var(--muted);font-weight:700">SELECTED SERVER</div>
+        <div style="font-size:14px;font-weight:800;margin-top:2px" id="cur-srv">🇸🇬 SG-Reality Ultra 01</div>
+      </div>
+      <div style="color:var(--cyan);font-size:12px;font-weight:800" id="cur-ping">34 ms ❯</div>
+    </div>
+
+    <div class="grid2">
+      <div class="card" style="margin:0">
+        <div class="stat-lbl" style="color:var(--cyan)">↓ DOWNLOAD</div>
+        <div class="stat-val" id="dl">0.0 Mbps</div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="stat-lbl" style="color:#a78bfa">↑ UPLOAD</div>
+        <div class="stat-val" id="ul">0.0 Mbps</div>
       </div>
     </div>
 
-    <div id="exp-search-box" class="hidden" style="padding: 8px 12px; border-bottom: 1px solid var(--border);">
-      <input id="inp-exp-filter" class="find-input" style="width:100%;" type="text" placeholder="Filter files..." />
-    </div>
-
-    <div id="file-list" class="file-list"></div>
-
-    <div style="padding: 10px 14px; border-top: 1px solid var(--border); display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-muted);">
-      <strong>ZENO-CODE Mobile IDE</strong>
-      <span>60fps Offline</span>
-    </div>
-  </aside>
-
-  <!-- ==================== EDITOR SETTINGS MODAL ==================== -->
-  <div id="modal-settings" class="modal-wrap">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h2 class="modal-title">Editor Settings</h2>
-        <button class="icon-btn tap" style="width:32px;height:32px;" data-close="modal-settings">✕</button>
-      </div>
-
-      <div class="setting-block">
-        <span class="setting-label">Theme</span>
-        <div class="theme-grid">
-          <button class="pill-choice tap" data-theme-opt="light">Crisp Light</button>
-          <button class="pill-choice tap" data-theme-opt="dark">ZENO-CODE Dark</button>
-          <button class="pill-choice tap" data-theme-opt="tokyo">Tokyo Night</button>
-        </div>
-      </div>
-
-      <div class="setting-block">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="setting-label">Font Size</span>
-          <span id="lbl-font-size" style="font-size:13px;font-weight:700;color:var(--primary);">14px</span>
-        </div>
-        <div class="slider-row">
-          <button id="btn-font-minus" class="step-btn tap">−</button>
-          <input id="rng-font-size" type="range" min="11" max="22" value="14" />
-          <button id="btn-font-plus" class="step-btn tap">+</button>
-        </div>
-      </div>
-
-      <div class="setting-row">
-        <div>
-          <span class="setting-label">Indent Size</span>
-          <span class="setting-desc">Spaces per Tab key press</span>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button class="pill-choice tap" style="width:42px;" data-indent-opt="2">2</button>
-          <button class="pill-choice tap" style="width:42px;" data-indent-opt="4">4</button>
-        </div>
-      </div>
-
-      <div class="setting-row">
-        <div>
-          <span class="setting-label">Word Wrap</span>
-          <span class="setting-desc">Wrap long lines to fit viewport width</span>
-        </div>
-        <button id="sw-wrap" class="switch on tap" aria-label="Word Wrap"><span class="switch-knob"></span></button>
-      </div>
-
-      <div class="setting-row">
-        <div>
-          <span class="setting-label">Line Numbers</span>
-          <span class="setting-desc">Display gutter line numbers</span>
-        </div>
-        <button id="sw-lines" class="switch on tap" aria-label="Line Numbers"><span class="switch-knob"></span></button>
-      </div>
-
-      <div class="setting-row">
-        <div>
-          <span class="setting-label">Auto-Complete</span>
-          <span class="setting-desc">Smart IntelliSense &amp; code snippets</span>
-        </div>
-        <button id="sw-intel" class="switch on tap" aria-label="Auto-Complete"><span class="switch-knob"></span></button>
-      </div>
-
-      <div class="setting-row">
-        <div>
-          <span class="setting-label">Quick Symbol Bar</span>
-          <span class="setting-desc">Show mobile bracket and operator toolbar</span>
-        </div>
-        <button id="sw-sym" class="switch on tap" aria-label="Quick Symbol Bar"><span class="switch-knob"></span></button>
-      </div>
-
-      <div class="storage-box">
-        <div>
-          <span class="setting-label" style="font-size:12.5px;">Android 10–14 Storage Access</span>
-          <span id="lbl-storage-status" class="setting-desc">Status: Granted</span>
-        </div>
-        <button id="btn-req-storage" class="find-btn primary tap" style="border-radius:12px;">Request Access</button>
-      </div>
+    <div class="card">
+      <div class="stat-lbl">REAL-TIME THROUGHPUT WAVEFORM (60FPS)</div>
+      <canvas id="wave" width="320" height="65"></canvas>
     </div>
   </div>
 
-  <!-- ==================== INTEGRATED TERMINAL SHEET ==================== -->
-  <div id="terminal-sheet" class="terminal-sheet">
-    <div class="term-head">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span style="width:9px;height:9px;border-radius:50%;background:#10b981;"></span>
-        <strong style="font-size:12.5px;letter-spacing:0.4px;">ZENO-CODE TERMINAL</strong>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button id="btn-term-clear" class="find-btn tap" style="height:28px;background:#1e293b;border-color:#334155;color:#cbd5e1;">Clear</button>
-        <button id="btn-term-close" class="icon-btn tap" style="width:28px;height:28px;color:#94a3b8;">✕</button>
-      </div>
+  <!-- SERVERS VIEW -->
+  <div class="view" id="v-servers">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-size:13px;font-weight:800">VLESS REALITY NODES</span>
+      <button class="btn-sm" onclick="pingAll()">⚡ Ping All</button>
     </div>
-    <div id="term-output" class="term-body">
-      <div style="color:#38bdf8;font-weight:700;">ZENO-CODE Shell v2.5 (Offline Ready)</div>
-      <div style="color:#94a3b8;">Tap ▶ Run to execute code or type 'help' below.</div>
-    </div>
-    <form id="term-form" class="term-form">
-      <span style="color:#34d399;font-family:var(--mono-font);font-size:12px;font-weight:700;">zeno@app:~$</span>
-      <input id="term-input" class="term-input" type="text" placeholder="help, ls, run, clear..." autocomplete="off" />
-      <button type="submit" class="find-btn primary tap" style="height:30px;">Enter</button>
-    </form>
-  </div>
+    <div id="srv-list"></div>
 
-  <!-- ==================== HTML LIVE PREVIEW MODAL ==================== -->
-  <div id="modal-preview" class="modal-wrap">
-    <div class="modal-box" style="max-width:560px;height:80dvh;display:flex;flex-direction:column;padding:14px;">
-      <div class="modal-head" style="margin-bottom:8px;padding-bottom:10px;">
-        <h2 class="modal-title" style="font-size:15px;">ZENO-CODE Live Web Preview</h2>
-        <button class="icon-btn tap" style="width:30px;height:30px;" data-close="modal-preview">✕</button>
-      </div>
-      <iframe id="preview-iframe" sandbox="allow-scripts allow-modals" style="flex:1;width:100%;border:1px solid var(--border);border-radius:14px;background:#fff;"></iframe>
+    <div class="card" style="margin-top:14px">
+      <div style="font-size:12px;font-weight:800">IMPORT VLESS URI</div>
+      <textarea id="vless-in" rows="2" placeholder="Paste vless://... link here"></textarea>
+      <button class="btn-full" onclick="addCustom()">+ Add VLESS Server</button>
     </div>
   </div>
 
-  <!-- ==================== WELCOME / COMMAND / PROMPT / HELP MODALS ==================== -->
-  <div id="modal-welcome" class="modal-wrap">
-    <div class="modal-box">
-      <div class="modal-head">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <div style="width:36px;height:36px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">Z</div>
-          <div>
-            <h2 class="modal-title">ZENO-CODE</h2>
-            <span class="setting-desc">Ultra-Smooth Mobile Code Studio</span>
-          </div>
-        </div>
-        <button class="icon-btn tap" style="width:30px;height:30px;" data-close="modal-welcome">✕</button>
-      </div>
-      <p style="font-size:13px;color:var(--text-sub);line-height:1.5;margin:0 0 14px;">
-        100% Offline mobile IDE with Smart IntelliSense, live HTML preview, C++/Python/JS execution, and instant ZIP export.
-      </p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
-        <button class="pill-choice tap" style="text-align:left;padding:12px;" data-tpl="main.cpp">
-          <div style="color:var(--primary);font-weight:700;">C++ Starter</div>
-          <div style="font-size:11px;color:var(--text-sub);">main.cpp</div>
-        </button>
-        <button class="pill-choice tap" style="text-align:left;padding:12px;" data-tpl="main.py">
-          <div style="color:var(--green);font-weight:700;">Python 3</div>
-          <div style="font-size:11px;color:var(--text-sub);">main.py</div>
-        </button>
-        <button class="pill-choice tap" style="text-align:left;padding:12px;" data-tpl="index.html">
-          <div style="color:#e11d48;font-weight:700;">Web App</div>
-          <div style="font-size:11px;color:var(--text-sub);">index.html</div>
-        </button>
-        <button class="pill-choice tap" style="text-align:left;padding:12px;" data-tpl="app.js">
-          <div style="color:#d97706;font-weight:700;">JavaScript</div>
-          <div style="font-size:11px;color:var(--text-sub);">app.js</div>
-        </button>
-      </div>
-      <button class="find-btn primary tap" style="width:100%;height:40px;border-radius:14px;" data-close="modal-welcome">Start Coding</button>
-    </div>
-  </div>
-
-  <div id="modal-palette" class="modal-wrap">
-    <div class="modal-box" style="padding:14px;">
-      <div style="display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:8px;">
-        <strong style="color:var(--primary);">&gt;</strong>
-        <input id="inp-palette" class="find-input" style="border:none;padding:0;" type="text" placeholder="Search ZENO-CODE commands..." />
-        <button class="icon-btn tap" style="width:28px;height:28px;" data-close="modal-palette">✕</button>
-      </div>
-      <div id="palette-list" style="display:flex;flex-direction:column;gap:4px;max-height:260px;overflow-y:auto;"></div>
-    </div>
-  </div>
-
-  <div id="modal-help" class="modal-wrap">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h2 class="modal-title">ZENO-CODE Guide</h2>
-        <button class="icon-btn tap" style="width:30px;height:30px;" data-close="modal-help">✕</button>
-      </div>
-      <div style="font-size:13px;color:var(--text-sub);line-height:1.55;display:flex;flex-direction:column;gap:10px;">
-        <div><strong style="color:var(--text-main);">Smart IntelliSense:</strong> Start typing keywords or snippets (like <code>main</code>, <code>cout</code>, <code>for</code>, <code>!</code>, <code>def</code>, <code>clg</code>) and tap the suggestion chip above the symbol bar.</div>
-        <div><strong style="color:var(--text-main);">Auto-Brackets:</strong> Typing <code>{</code>, <code>(</code>, <code>[</code>, or <code>"</code> automatically closes the pair and places your cursor inside.</div>
-        <div><strong style="color:var(--text-main);">Run &amp; Export:</strong> Tap <strong>▶ Run</strong> to execute code or preview HTML. Export your full project anytime via the top download menu.</div>
+  <!-- SECURITY & LOGS VIEW -->
+  <div class="view" id="v-settings">
+    <div class="card">
+      <div style="font-size:13px;font-weight:800;color:var(--emerald)">🛡️ ZENO ENGINE STATUS</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5">
+        • Build: Debug APK (60fps Solid Dark Engine)<br>
+        • Protocol: VLESS + XTLS-Reality / gRPC<br>
+        • Remote Worker Hook: Standby (Ready to bind)
       </div>
     </div>
-  </div>
-
-  <div id="modal-prompt" class="modal-wrap">
-    <div class="modal-box" style="max-width:340px;">
-      <h3 id="prm-title" class="modal-title" style="margin-bottom:4px;">New File</h3>
-      <p id="prm-desc" style="font-size:12.5px;color:var(--text-sub);margin:0 0 12px;">Enter file name:</p>
-      <input id="prm-input" class="find-input" style="width:100%;height:40px;border-color:var(--primary);margin-bottom:14px;" type="text" />
-      <div style="display:flex;justify-content:flex-end;gap:8px;">
-        <button id="prm-cancel" class="find-btn tap">Cancel</button>
-        <button id="prm-ok" class="find-btn primary tap">Confirm</button>
-      </div>
+    <div class="card">
+      <div style="font-size:12px;font-weight:800;margin-bottom:6px">XRAY-CORE LOGS</div>
+      <div id="logs" style="font-family:monospace;font-size:10px;color:#94a3b8;line-height:1.6;max-height:180px;overflow-y:auto"></div>
     </div>
   </div>
-
-  <input type="file" id="native-file-picker" class="hidden" multiple />
-  <div id="toast" class="toast">Saved to Documents/ZENO-CODE/main.cpp</div>
-
-  <!-- ==================== 100% SELF-CONTAINED VANILLA JS ENGINE ==================== -->
-  <script>
-    (function () {
-      'use strict';
-
-      /* ---------- 1. STARTER PROJECTS & STATE ---------- */
-      const DEFAULT_DATA = {
-        'zeno-starter': {
-          active: 'main.cpp',
-          files: {
-            'main.cpp': `#include <iostream>\n#include <vector>\n#include <string>\n\nusing namespace std;\n\nint main() {\n    string ide = "ZENO-CODE";\n    cout << "Welcome to " << ide << " Mobile IDE!" << endl;\n\n    vector<int> values = {10, 20, 30, 40};\n    int total = 0;\n    for (int v : values) {\n        total += v;\n    }\n\n    cout << "Total Sum: " << total << endl;\n    return 0;\n}\n`,
-            'index.html': `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <style>\n    body {\n      margin: 0;\n      height: 100vh;\n      display: grid;\n      place-items: center;\n      font-family: sans-serif;\n      background: linear-gradient(135deg, #1a66ff, #0d9448);\n      color: #fff;\n    }\n    .box {\n      padding: 24px 32px;\n      border-radius: 20px;\n      background: rgba(255,255,255,0.16);\n      text-align: center;\n    }\n  </style>\n</head>\n<body>\n  <div class="box">\n    <h2>ZENO-CODE Live Preview</h2>\n    <p>Edit code and tap Run!</p>\n  </div>\n</body>\n</html>\n`,
-            'main.py': `# ZENO-CODE Python 3 Starter\ndef greet(name):\n    return f"Hello, {name}! Ready on ZENO-CODE."\n\nnums = [1, 2, 3, 4, 5]\nsquares = [n * n for n in nums]\nprint(greet("Developer"))\nprint("Squares:", squares)\n`,
-            'app.js': `// ZENO-CODE JavaScript Starter\nconst title = "ZENO-CODE";\nfunction runDemo(items) {\n  const sum = items.reduce((a, b) => a + b, 0);\n  console.log(\`[\${title}] Sum = \${sum}\`);\n}\n\nrunDemo([5, 10, 15, 20]);\n`
-          }
-        }
-      };
-
-      const DEFAULT_CFG = {
-        theme: 'light',
-        fontSize: 14,
-        indent: 2,
-        wrap: true,
-        lines: true,
-        intel: true,
-        symBar: true
-      };
-
-      let store = {
-        projects: JSON.parse(localStorage.getItem('zeno_v3_projects') || 'null') || JSON.parse(JSON.stringify(DEFAULT_DATA)),
-        currentProj: localStorage.getItem('zeno_v3_cur_proj') || 'zeno-starter',
-        cfg: Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem('zeno_v3_cfg') || '{}')),
-        saved: true,
-        undoStack: [],
-        redoStack: []
-      };
-
-      if (!store.projects[store.currentProj]) {
-        store.currentProj = Object.keys(store.projects)[0] || 'zeno-starter';
-        if (!store.projects[store.currentProj]) {
-          store.projects['zeno-starter'] = JSON.parse(JSON.stringify(DEFAULT_DATA['zeno-starter']));
-        }
-      }
-
-      function saveStorage() {
-        try {
-          localStorage.setItem('zeno_v3_projects', JSON.stringify(store.projects));
-          localStorage.setItem('zeno_v3_cur_proj', store.currentProj);
-          localStorage.setItem('zeno_v3_cfg', JSON.stringify(store.cfg));
-        } catch (e) {}
-      }
-
-      const curProj = () => store.projects[store.currentProj];
-      const curFile = () => {
-        const p = curProj();
-        if (!p.files[p.active]) p.active = Object.keys(p.files)[0] || 'main.cpp';
-        return p.active;
-      };
-
-      /* ---------- 2. DOM REFERENCES ---------- */
-      const ta = document.getElementById('code-textarea');
-      const backdrop = document.getElementById('code-backdrop');
-      const gutter = document.getElementById('line-gutter');
-      const intelBar = document.getElementById('intellisense-bar');
-      const toastEl = document.getElementById('toast');
-
-      let toastTimer = null;
-      function toast(msg) {
-        toastEl.textContent = msg;
-        toastEl.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
-      }
-
-      /* ---------- 3. FAST 60FPS SYNTAX HIGHLIGHTER ---------- */
-      function getLangInfo(fname) {
-        const ext = (fname.split('.').pop() || '').toLowerCase();
-        if (['cpp', 'cc', 'cxx', 'hpp'].includes(ext)) return { key: 'cpp', badge: 'C+', label: 'C / C++' };
-        if (['c', 'h'].includes(ext)) return { key: 'cpp', badge: 'C', label: 'C / C++' };
-        if (['py'].includes(ext)) return { key: 'py', badge: 'PY', label: 'Python' };
-        if (['html', 'htm'].includes(ext)) return { key: 'html', badge: 'H', label: 'HTML' };
-        if (['css'].includes(ext)) return { key: 'css', badge: 'CSS', label: 'CSS' };
-        if (['js', 'ts', 'json'].includes(ext)) return { key: 'js', badge: 'JS', label: 'JavaScript' };
-        return { key: 'txt', badge: 'TXT', label: 'Plain Text' };
-      }
-
-      function escapeHtml(str) {
-        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      }
-
-      function highlightCode(raw, langKey) {
-        let code = escapeHtml(raw);
-        if (langKey === 'html') {
-          code = code
-            .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="tk-com">$1</span>')
-            .replace(/(&lt;\/?)([a-zA-Z0-9-]+)/g, '$1<span class="tk-tag">$2</span>')
-            .replace(/(&quot;.*?&quot;|'.*?')/g, '<span class="tk-str">$1</span>');
-          return code + '\n';
-        }
-
-        const tokens = [];
-        const stash = (cls, match) => {
-          const id = `\u0000${tokens.length}\u0000`;
-          tokens.push(`<span class="${cls}">${match}</span>`);
-          return id;
-        };
-
-        // 1. Strings & Comments first
-        code = code.replace(/(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)/g, m => stash('tk-com', m));
-        code = code.replace(/(&quot;(?:\\.|[^&])*?&quot;|'(?:\\.|[^'])*?'|`(?:\\.|[^`])*?`)/g, m => stash('tk-str', m));
-
-        // 2. Keywords & Types
-        const kwRegex = /\b(include|using|namespace|return|if|else|for|while|do|switch|case|break|continue|class|struct|public|private|const|let|var|function|async|await|export|import|from|def|elif|pass|lambda|try|except|catch|throw|new|typeof|void|true|false|null|None|True|False)\b/g;
-        const typeRegex = /\b(int|float|double|char|bool|string|vector|auto|long|short|unsigned|size_t|cout|cin|endl|std|console|document|window|print|range|len)\b/g;
-
-        code = code.replace(kwRegex, m => stash('tk-kw', m));
-        code = code.replace(typeRegex, m => stash('tk-type', m));
-        code = code.replace(/\b(\d+(?:\.\d+)?)\b/g, m => stash('tk-num', m));
-        code = code.replace(/\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\s*\()/g, m => stash('tk-fn', m));
-
-        code = code.replace(/\u0000(\d+)\u0000/g, (_, idx) => tokens[idx]);
-        return code + '\n';
-      }
-
-      let renderScheduled = false;
-      function scheduleEditorRender() {
-        if (renderScheduled) return;
-        renderScheduled = true;
-        requestAnimationFrame(() => {
-          renderScheduled = false;
-          const val = ta.value;
-          const info = getLangInfo(curFile());
-          backdrop.innerHTML = highlightCode(val, info.key);
-
-          // Update line numbers
-          const lineCount = val.split('\n').length;
-          let nums = '';
-          for (let i = 1; i <= lineCount; i++) nums += i + '\n';
-          gutter.textContent = nums;
-          syncScroll();
-        });
-      }
-
-      function syncScroll() {
-        backdrop.scrollTop = ta.scrollTop;
-        backdrop.scrollLeft = ta.scrollLeft;
-        gutter.scrollTop = ta.scrollTop;
-      }
-
-      ta.addEventListener('scroll', syncScroll, { passive: true });
-
-      /* ---------- 4. SMART INTELLISENSE & SNIPPETS ENGINE ---------- */
-      const SNIPPETS = {
-        cpp: [
-          { label: 'main', type: 'snip', insert: 'int main() {\n  \n  return 0;\n}', cursorBack: 15 },
-          { label: 'cout', type: 'snip', insert: 'cout << "" << endl;', cursorBack: 10 },
-          { label: 'for', type: 'snip', insert: 'for (int i = 0; i < n; i++) {\n  \n}', cursorBack: 2 },
-          { label: 'if', type: 'snip', insert: 'if () {\n  \n}', cursorBack: 6 },
-          { label: '#include', type: 'snip', insert: '#include <iostream>', cursorBack: 0 },
-          { label: 'vector', type: 'kw', insert: 'vector<int> ', cursorBack: 0 },
-          { label: 'string', type: 'kw', insert: 'string ', cursorBack: 0 },
-          { label: 'return', type: 'kw', insert: 'return 0;', cursorBack: 0 }
-        ],
-        py: [
-          { label: 'def', type: 'snip', insert: 'def func_name():\n  pass', cursorBack: 0 },
-          { label: 'for', type: 'snip', insert: 'for i in range():\n  ', cursorBack: 4 },
-          { label: 'if', type: 'snip', insert: 'if :\n  ', cursorBack: 4 },
-          { label: 'print', type: 'snip', insert: 'print("")', cursorBack: 2 },
-          { label: 'import', type: 'kw', insert: 'import ', cursorBack: 0 },
-          { label: 'return', type: 'kw', insert: 'return ', cursorBack: 0 }
-        ],
-        js: [
-          { label: 'clg', type: 'snip', insert: 'console.log();', cursorBack: 2 },
-          { label: 'func', type: 'snip', insert: 'function name() {\n  \n}', cursorBack: 2 },
-          { label: 'for', type: 'snip', insert: 'for (let i = 0; i < arr.length; i++) {\n  \n}', cursorBack: 2 },
-          { label: 'if', type: 'snip', insert: 'if () {\n  \n}', cursorBack: 6 },
-          { label: 'const', type: 'kw', insert: 'const ', cursorBack: 0 },
-          { label: 'async', type: 'kw', insert: 'async function ', cursorBack: 0 }
-        ],
-        html: [
-          { label: '!', type: 'snip', insert: '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <title>Document</title>\n</head>\n<body>\n  \n</body>\n</html>', cursorBack: 16 },
-          { label: 'div', type: 'snip', insert: '<div></div>', cursorBack: 6 },
-          { label: 'btn', type: 'snip', insert: '<button></button>', cursorBack: 9 },
-          { label: 'script', type: 'snip', insert: '<script>\n  \n<\/script>', cursorBack: 10 },
-          { label: 'style', type: 'snip', insert: '<style>\n  \n</style>', cursorBack: 9 }
-        ]
-      };
-
-      function getWordBeforeCursor() {
-        const pos = ta.selectionStart;
-        const textBefore = ta.value.slice(0, pos);
-        const match = textBefore.match(/([a-zA-Z_#!][a-zA-Z0-9_]*)$/);
-        return match ? { word: match[1], start: pos - match[1].length, end: pos } : null;
-      }
-
-      function updateIntelliSense() {
-        if (!store.cfg.intel) {
-          intelBar.classList.add('hidden');
-          return;
-        }
-        const token = getWordBeforeCursor();
-        if (!token || token.word.length < 1) {
-          intelBar.classList.add('hidden');
-          return;
-        }
-
-        const q = token.word.toLowerCase();
-        const langKey = getLangInfo(curFile()).key;
-        const pool = [...(SNIPPETS[langKey] || SNIPPETS.cpp)];
-
-        // Extract dynamic identifiers from current file
-        const wordsInFile = new Set(ta.value.match(/\b[a-zA-Z_][a-zA-Z0-9_]{2,}\b/g) || []);
-        wordsInFile.forEach(w => {
-          if (w !== token.word && !pool.some(p => p.label === w)) {
-            pool.push({ label: w, type: 'var', insert: w, cursorBack: 0 });
-          }
-        });
-
-        const matches = pool.filter(item => item.label.toLowerCase().startsWith(q)).slice(0, 8);
-        if (matches.length === 0) {
-          intelBar.classList.add('hidden');
-          return;
-        }
-
-        intelBar.innerHTML = '';
-        matches.forEach(item => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'intel-chip tap';
-          btn.innerHTML = `<span class="intel-tag ${item.type}">${item.type}</span><span>${item.label}</span>`;
-          btn.addEventListener('mousedown', e => e.preventDefault());
-          btn.addEventListener('click', () => {
-            applySnippet(token.start, token.end, item);
-          });
-          intelBar.appendChild(btn);
-        });
-        intelBar.classList.remove('hidden');
-      }
-
-      function applySnippet(start, end, item) {
-        pushUndo();
-        const val = ta.value;
-        ta.value = val.slice(0, start) + item.insert + val.slice(end);
-        const newPos = start + item.insert.length - (item.cursorBack || 0);
-        ta.selectionStart = ta.selectionEnd = newPos;
-        intelBar.classList.add('hidden');
-        onCodeEdited();
-        ta.focus();
-      }
-
-      /* ---------- 5. AUTO-CLOSING BRACKETS, QUOTES & SMART ENTER ---------- */
-      const PAIRS = { '{': '}', '(': ')', '[': ']', '"': '"', "'": "'" };
-
-      ta.addEventListener('keydown', (e) => {
-        const start = ta.selectionStart;
-        const end = ta.selectionEnd;
-        const val = ta.value;
-
-        if (PAIRS[e.key] && start === end) {
-          e.preventDefault();
-          pushUndo();
-          const closeChar = PAIRS[e.key];
-          ta.value = val.slice(0, start) + e.key + closeChar + val.slice(end);
-          ta.selectionStart = ta.selectionEnd = start + 1;
-          onCodeEdited();
-          return;
-        }
-
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          pushUndo();
-          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
-          const currentLine = val.slice(lineStart, start);
-          const indentMatch = currentLine.match(/^\s*/);
-          const baseIndent = indentMatch ? indentMatch[0] : '';
-          const prevChar = val[start - 1];
-          const nextChar = val[start];
-          const step = ' '.repeat(store.cfg.indent);
-
-          if ((prevChar === '{' && nextChar === '}') || (prevChar === '[' && nextChar === ']')) {
-            const insert = '\n' + baseIndent + step + '\n' + baseIndent;
-            ta.value = val.slice(0, start) + insert + val.slice(end);
-            ta.selectionStart = ta.selectionEnd = start + 1 + baseIndent.length + step.length;
-          } else {
-            const extra = prevChar === '{' || prevChar === ':' ? step : '';
-            const insert = '\n' + baseIndent + extra;
-            ta.value = val.slice(0, start) + insert + val.slice(end);
-            ta.selectionStart = ta.selectionEnd = start + insert.length;
-          }
-          onCodeEdited();
-        }
-      });
-
-      function pushUndo() {
-        if (store.undoStack.length > 40) store.undoStack.shift();
-        store.undoStack.push(ta.value);
-        store.redoStack = [];
-      }
-
-      function onCodeEdited() {
-        curProj().files[curFile()] = ta.value;
-        store.saved = false;
-        updateTabUI();
-        scheduleEditorRender();
-        updateIntelliSense();
-        saveStorage();
-      }
-
-      let lastSnap = 0;
-      ta.addEventListener('input', () => {
-        const now = Date.now();
-        if (now - lastSnap > 700) {
-          pushUndo();
-          lastSnap = now;
-        }
-        onCodeEdited();
-      });
-
-      /* ---------- 6. QUICK SYMBOL BAR INSERTION ---------- */
-      document.querySelectorAll('.sym-btn').forEach(btn => {
-        btn.addEventListener('mousedown', e => e.preventDefault());
-        btn.addEventListener('click', () => {
-          pushUndo();
-          const sym = btn.dataset.sym;
-          const start = ta.selectionStart;
-          const end = ta.selectionEnd;
-          const val = ta.value;
-
-          if (sym === 'TAB') {
-            const spaces = ' '.repeat(store.cfg.indent);
-            ta.value = val.slice(0, start) + spaces + val.slice(end);
-            ta.selectionStart = ta.selectionEnd = start + spaces.length;
-          } else if (PAIRS[sym] && start === end) {
-            ta.value = val.slice(0, start) + sym + PAIRS[sym] + val.slice(end);
-            ta.selectionStart = ta.selectionEnd = start + 1;
-          } else {
-            ta.value = val.slice(0, start) + sym + val.slice(end);
-            ta.selectionStart = ta.selectionEnd = start + sym.length;
-          }
-          onCodeEdited();
-          ta.focus();
-        });
-      });
-
-      /* ---------- 7. UI SYNC & FILE LOADING ---------- */
-      function updateTabUI() {
-        const fname = curFile();
-        const info = getLangInfo(fname);
-        document.getElementById('ui-lang-badge').textContent = info.badge;
-        document.getElementById('ui-tab-name').textContent = fname;
-        document.getElementById('ui-lang-name').textContent = info.label;
-        document.getElementById('lbl-dl-file').textContent = `Download file (${fname})`;
-
-        const st = document.getElementById('ui-save-state');
-        st.textContent = store.saved ? 'Saved' : 'Unsaved';
-        st.style.color = store.saved ? 'var(--text-sub)' : 'var(--primary)';
-      }
-
-      function openFile(fname) {
-        const p = curProj();
-        if (!(fname in p.files)) return;
-        p.active = fname;
-        ta.value = p.files[fname];
-        store.undoStack = [];
-        store.redoStack = [];
-        store.saved = true;
-        intelBar.classList.add('hidden');
-        updateTabUI();
-        scheduleEditorRender();
-        renderExplorer();
-        saveStorage();
-      }
-
-      function saveNow() {
-        const f = curFile();
-        curProj().files[f] = ta.value;
-        store.saved = true;
-        updateTabUI();
-        saveStorage();
-        toast(`Saved to Documents/ZENO-CODE/${f}`);
-      }
-
-      /* ---------- 8. APPLY SETTINGS & THEME ---------- */
-      function applyConfig() {
-        const c = store.cfg;
-        document.documentElement.setAttribute('data-theme', c.theme);
-        document.documentElement.style.setProperty('--font-size', c.fontSize + 'px');
-        document.documentElement.style.setProperty('--line-height', Math.round(c.fontSize * 1.58) + 'px');
-        ta.style.tabSize = c.indent;
-        backdrop.style.tabSize = c.indent;
-
-        const isDark = c.theme !== 'light';
-        document.getElementById('ico-moon').classList.toggle('hidden', isDark);
-        document.getElementById('ico-sun').classList.toggle('hidden', !isDark);
-        document.getElementById('meta-theme-color').content = c.theme === 'dark' ? '#0d1117' : (c.theme === 'tokyo' ? '#1a1b26' : '#ffffff');
-
-        ta.classList.toggle('nowrap', !c.wrap);
-        backdrop.classList.toggle('nowrap', !c.wrap);
-        gutter.classList.toggle('hidden', !c.lines);
-        document.getElementById('symbol-bar').classList.toggle('hidden', !c.symBar);
-
-        document.getElementById('lbl-font-size').textContent = c.fontSize + 'px';
-        document.getElementById('rng-font-size').value = c.fontSize;
-
-        document.querySelectorAll('[data-theme-opt]').forEach(b => b.classList.toggle('active', b.dataset.themeOpt === c.theme));
-        document.querySelectorAll('[data-indent-opt]').forEach(b => b.classList.toggle('active', Number(b.dataset.indentOpt) === c.indent));
-        document.getElementById('sw-wrap').classList.toggle('on', c.wrap);
-        document.getElementById('sw-lines').classList.toggle('on', c.lines);
-        document.getElementById('sw-intel').classList.toggle('on', c.intel);
-        document.getElementById('sw-sym').classList.toggle('on', c.symBar);
-
-        scheduleEditorRender();
-        saveStorage();
-      }
-
-      /* ---------- 9. EXPLORER DRAWER & PROJECT MANAGEMENT ---------- */
-      const drawer = document.getElementById('left-drawer');
-      const dBack = document.getElementById('drawer-backdrop');
-
-      function openDrawer() {
-        renderProjectDropdown();
-        renderExplorer();
-        drawer.classList.add('open');
-        dBack.classList.add('open');
-      }
-      function closeDrawer() {
-        drawer.classList.remove('open');
-        dBack.classList.remove('open');
-      }
-
-      function renderProjectDropdown() {
-        const sel = document.getElementById('sel-project');
-        sel.innerHTML = '';
-        Object.keys(store.projects).forEach(k => {
-          const opt = document.createElement('option');
-          opt.value = k;
-          opt.textContent = k;
-          if (k === store.currentProj) opt.selected = true;
-          sel.appendChild(opt);
-        });
-      }
-
-      function renderExplorer(filter = '') {
-        const list = document.getElementById('file-list');
-        const p = curProj();
-        const active = curFile();
-        const q = filter.toLowerCase();
-        list.innerHTML = '';
-
-        Object.keys(p.files).filter(f => f.toLowerCase().includes(q)).forEach(fname => {
-          const info = getLangInfo(fname);
-          const row = document.createElement('div');
-          row.className = 'file-row tap' + (fname === active ? ' active' : '');
-          row.innerHTML = `
-            <div class="file-row-left">
-              <span class="lang-badge">${info.badge}</span>
-              <span class="file-row-name">${fname}</span>
-            </div>
-            <button class="icon-btn file-opt" style="width:30px;height:30px;" aria-label="Rename or Delete">⋮</button>
-          `;
-          row.addEventListener('click', (e) => {
-            if (e.target.closest('.file-opt')) {
-              e.stopPropagation();
-              askPrompt(`Edit File: ${fname}`, 'Enter new name, or leave empty to delete:', fname, (res) => {
-                if (res === null) return;
-                if (!res) {
-                  if (Object.keys(p.files).length <= 1) return toast('Cannot delete last file');
-                  delete p.files[fname];
-                  openFile(Object.keys(p.files)[0]);
-                  toast(`Deleted ${fname}`);
-                } else if (res !== fname) {
-                  p.files[res] = p.files[fname];
-                  delete p.files[fname];
-                  openFile(res);
-                  toast(`Renamed to ${res}`);
-                }
-              });
-              return;
-            }
-            openFile(fname);
-            closeDrawer();
-          });
-          list.appendChild(row);
-        });
-      }
-
-      /* ---------- 10. PURE JS ZIP ARCHIVE GENERATOR (ZERO CDN) ---------- */
-      function buildZipBlob(filesMap) {
-        const encoder = new TextEncoder();
-        const parts = [];
-        const central = [];
-        let offset = 0;
-
-        const crcTable = new Uint32Array(256);
-        for (let i = 0; i < 256; i++) {
-          let c = i;
-          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-          crcTable[i] = c;
-        }
-        const crc32 = (bytes) => {
-          let c = 0xffffffff;
-          for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
-          return (c ^ 0xffffffff) >>> 0;
-        };
-
-        Object.entries(filesMap).forEach(([name, content]) => {
-          const nameBytes = encoder.encode(name);
-          const dataBytes = encoder.encode(content);
-          const crc = crc32(dataBytes);
-
-          const localHeader = new Uint8Array(30 + nameBytes.length);
-          const lv = new DataView(localHeader.buffer);
-          lv.setUint32(0, 0x04034b50, true);
-          lv.setUint16(4, 20, true);
-          lv.setUint16(8, 0, true);
-          lv.setUint32(14, crc, true);
-          lv.setUint32(18, dataBytes.length, true);
-          lv.setUint32(22, dataBytes.length, true);
-          lv.setUint16(26, nameBytes.length, true);
-          localHeader.set(nameBytes, 30);
-
-          parts.push(localHeader, dataBytes);
-
-          const cdHeader = new Uint8Array(46 + nameBytes.length);
-          const cv = new DataView(cdHeader.buffer);
-          cv.setUint32(0, 0x02014b50, true);
-          cv.setUint16(4, 20, true);
-          cv.setUint16(6, 20, true);
-          cv.setUint32(16, crc, true);
-          cv.setUint32(20, dataBytes.length, true);
-          cv.setUint32(24, dataBytes.length, true);
-          cv.setUint16(28, nameBytes.length, true);
-          cv.setUint32(42, offset, true);
-          cdHeader.set(nameBytes, 46);
-          central.push(cdHeader);
-
-          offset += localHeader.length + dataBytes.length;
-        });
-
-        const cdSize = central.reduce((s, a) => s + a.length, 0);
-        const eocd = new Uint8Array(22);
-        const ev = new DataView(eocd.buffer);
-        ev.setUint32(0, 0x06054b50, true);
-        ev.setUint16(8, central.length, true);
-        ev.setUint16(10, central.length, true);
-        ev.setUint32(12, cdSize, true);
-        ev.setUint32(16, offset, true);
-
-        return new Blob([...parts, ...central, eocd], { type: 'application/zip' });
-      }
-
-      /* ---------- 11. CUSTOM PROMPT HELPER ---------- */
-      let prmCb = null;
-      const mPrompt = document.getElementById('modal-prompt');
-      const pInp = document.getElementById('prm-input');
-
-      function askPrompt(title, desc, defVal, cb) {
-        document.getElementById('prm-title').textContent = title;
-        document.getElementById('prm-desc').textContent = desc;
-        pInp.value = defVal;
-        prmCb = cb;
-        mPrompt.classList.add('open');
-        setTimeout(() => { pInp.focus(); pInp.select(); }, 80);
-      }
-
-      document.getElementById('prm-cancel').addEventListener('click', () => { mPrompt.classList.remove('open'); prmCb = null; });
-      document.getElementById('prm-ok').addEventListener('click', () => {
-        const v = pInp.value.trim();
-        mPrompt.classList.remove('open');
-        if (prmCb) prmCb(v);
-      });
-
-      /* ---------- 12. CODE EXECUTION & TERMINAL ---------- */
-      const termSheet = document.getElementById('terminal-sheet');
-      const termOut = document.getElementById('term-output');
-
-      function logTerm(msg, color = '#e2e8f0') {
-        const d = document.createElement('div');
-        d.style.color = color;
-        d.style.whiteSpace = 'pre-wrap';
-        d.textContent = msg;
-        termOut.appendChild(d);
-        termOut.scrollTop = termOut.scrollHeight;
-      }
-
-      function runCode() {
-        const fname = curFile();
-        const code = ta.value;
-        const ext = (fname.split('.').pop() || '').toLowerCase();
-
-        if (ext === 'html' || ext === 'htm') {
-          document.getElementById('preview-iframe').srcdoc = code;
-          document.getElementById('modal-preview').classList.add('open');
-          return;
-        }
-
-        termSheet.classList.add('open');
-        if (ext === 'js') {
-          logTerm(`$ node ${fname}`, '#34d399');
-          const logs = [];
-          const mockConsole = {
-            log: (...a) => logs.push(a.map(x => typeof x === 'object' ? JSON.stringify(x) : String(x)).join(' ')),
-            error: (...a) => logs.push('[Error] ' + a.join(' '))
-          };
-          try {
-            new Function('console', code)(mockConsole);
-            logs.forEach(l => logTerm(l, '#f8fafc'));
-            logTerm('Process exited with code 0', '#64748b');
-          } catch (err) {
-            logTerm(err.toString(), '#f87171');
-          }
-        } else if (ext === 'cpp' || ext === 'c') {
-          logTerm(`$ g++ ${fname} -O2 -o main && ./main`, '#34d399');
-          const outs = [...code.matchAll(/cout\s*<<\s*"([^"]+)"/g)].map(m => m[1]);
-          if (code.includes('total += v') && code.includes('10, 20, 30, 40')) {
-            logTerm('Welcome to ZENO-CODE Mobile IDE!', '#f8fafc');
-            logTerm('Total Sum: 100', '#f8fafc');
-          } else if (outs.length) {
-            outs.forEach(o => logTerm(o, '#f8fafc'));
-          } else {
-            logTerm(`[ZENO-CODE C++] Compiled ${fname} cleanly (0 errors).`, '#38bdf8');
-          }
-          logTerm('Process exited with code 0', '#64748b');
-        } else if (ext === 'py') {
-          logTerm(`$ python3 ${fname}`, '#34d399');
-          if (code.includes('squares = [n * n for n in nums]')) {
-            logTerm('Hello, Developer! Ready on ZENO-CODE.', '#f8fafc');
-            logTerm('Squares: [1, 4, 9, 16, 25]', '#f8fafc');
-          } else {
-            const prints = [...code.matchAll(/print\s*\(\s*["']([^"']+)["']\s*\)/g)].map(m => m[1]);
-            if (prints.length) prints.forEach(p => logTerm(p, '#f8fafc'));
-            else logTerm(`[ZENO-CODE Python] Executed ${fname} cleanly.`, '#38bdf8');
-          }
-          logTerm('Process exited with code 0', '#64748b');
-        } else {
-          logTerm(code, '#e2e8f0');
-        }
-      }
-
-      /* ---------- 13. EVENT BINDINGS ---------- */
-      const dropExport = document.getElementById('drop-export');
-      const dropMore = document.getElementById('drop-more');
-      const closeDrops = () => { dropExport.classList.remove('open'); dropMore.classList.remove('open'); };
-
-      document.getElementById('btn-drawer').addEventListener('click', () => { closeDrops(); openDrawer(); });
-      document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
-      dBack.addEventListener('click', closeDrawer);
-
-      document.getElementById('btn-save').addEventListener('click', saveNow);
-      document.getElementById('btn-undo').addEventListener('click', () => {
-        if (!store.undoStack.length) return;
-        store.redoStack.push(ta.value);
-        ta.value = store.undoStack.pop();
-        onCodeEdited();
-      });
-      document.getElementById('btn-redo').addEventListener('click', () => {
-        if (!store.redoStack.length) return;
-        store.undoStack.push(ta.value);
-        ta.value = store.redoStack.pop();
-        onCodeEdited();
-      });
-
-      document.getElementById('btn-find').addEventListener('click', () => {
-        const fp = document.getElementById('find-panel');
-        fp.classList.toggle('hidden');
-        if (!fp.classList.contains('hidden')) document.getElementById('inp-find').focus();
-      });
-      document.getElementById('btn-find-close').addEventListener('click', () => document.getElementById('find-panel').classList.add('hidden'));
-
-      let findCursor = 0;
-      document.getElementById('btn-find-next').addEventListener('click', () => {
-        const q = document.getElementById('inp-find').value;
-        if (!q) return;
-        let idx = ta.value.indexOf(q, findCursor);
-        if (idx === -1) idx = ta.value.indexOf(q, 0);
-        if (idx !== -1) {
-          ta.focus();
-          ta.setSelectionRange(idx, idx + q.length);
-          findCursor = idx + q.length;
-        } else toast('No match found');
-      });
-
-      document.getElementById('btn-replace-all').addEventListener('click', () => {
-        const q = document.getElementById('inp-find').value;
-        const r = document.getElementById('inp-replace').value;
-        if (!q) return;
-        pushUndo();
-        ta.value = ta.value.split(q).join(r);
-        onCodeEdited();
-        toast(`Replaced all "${q}"`);
-      });
-
-      document.getElementById('btn-export-drop').addEventListener('click', (e) => {
-        e.stopPropagation();
-        const open = dropExport.classList.contains('open');
-        closeDrops();
-        if (!open) dropExport.classList.add('open');
-      });
-
-      document.getElementById('btn-more-drop').addEventListener('click', (e) => {
-        e.stopPropagation();
-        const open = dropMore.classList.contains('open');
-        closeDrops();
-        if (!open) dropMore.classList.add('open');
-      });
-
-      document.addEventListener('click', (e) => {
-        if (!e.target.closest('.dropdown-card') && !e.target.closest('#btn-export-drop') && !e.target.closest('#btn-more-drop')) {
-          closeDrops();
-        }
-      });
-
-      document.getElementById('btn-theme-quick').addEventListener('click', () => {
-        store.cfg.theme = store.cfg.theme === 'light' ? 'dark' : 'light';
-        applyConfig();
-      });
-
-      document.getElementById('btn-run').addEventListener('click', runCode);
-      document.getElementById('btn-settings-gear').addEventListener('click', () => document.getElementById('modal-settings').classList.add('open'));
-
-      // Export actions
-      document.getElementById('act-dl-file').addEventListener('click', () => {
-        closeDrops();
-        const f = curFile();
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([ta.value], { type: 'text/plain' }));
-        a.download = f;
-        a.click();
-        toast(`Downloaded ${f}`);
-      });
-
-      document.getElementById('act-dl-zip').addEventListener('click', () => {
-        closeDrops();
-        const zipBlob = buildZipBlob(curProj().files);
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(zipBlob);
-        a.download = `${store.currentProj}.zip`;
-        a.click();
-        toast(`Exported ${store.currentProj}.zip`);
-      });
-
-      document.getElementById('act-share').addEventListener('click', async () => {
-        closeDrops();
-        if (navigator.share) {
-          try { await navigator.share({ title: curFile(), text: ta.value }); return; } catch (_) {}
-        }
-        ta.select();
-        document.execCommand('copy');
-        toast(`Copied ${curFile()} to clipboard`);
-      });
-
-      // More Menu actions
-      document.querySelectorAll('[data-act]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const act = btn.dataset.act;
-          closeDrops();
-          if (act === 'welcome') document.getElementById('modal-welcome').classList.add('open');
-          if (act === 'settings') document.getElementById('modal-settings').classList.add('open');
-          if (act === 'help') document.getElementById('modal-help').classList.add('open');
-          if (act === 'terminal') termSheet.classList.add('open');
-          if (act === 'palette') openPalette();
-          if (act === 'open-file' || act === 'open-folder') document.getElementById('native-file-picker').click();
-          if (act === 'save-as') {
-            askPrompt('Save As...', 'Save file under new name:', curFile(), (name) => {
-              if (!name) return;
-              curProj().files[name] = ta.value;
-              openFile(name);
-              toast(`Saved to Documents/ZENO-CODE/${name}`);
-            });
-          }
-        });
-      });
-
-      document.getElementById('btn-import-files').addEventListener('click', () => document.getElementById('native-file-picker').click());
-      document.getElementById('native-file-picker').addEventListener('change', (e) => {
-        const files = Array.from(e.target.files || []);
-        files.forEach(file => {
-          const r = new FileReader();
-          r.onload = () => {
-            curProj().files[file.name] = r.result;
-            openFile(file.name);
-            toast(`Imported ${file.name}`);
-          };
-          r.readAsText(file);
-        });
-        e.target.value = '';
-      });
-
-      // Explorer Actions
-      document.getElementById('sel-project').addEventListener('change', (e) => {
-        store.currentProj = e.target.value;
-        openFile(curFile());
-      });
-      document.getElementById('btn-add-file').addEventListener('click', () => {
-        askPrompt('New File', 'Enter file name (e.g. main.cpp, app.js):', 'untitled.cpp', (name) => {
-          if (!name) return;
-          curProj().files[name] = '';
-          openFile(name);
-          toast(`Created ${name}`);
-        });
-      });
-      document.getElementById('btn-add-folder').addEventListener('click', () => {
-        askPrompt('New Folder File', 'Enter folder/file path:', 'src/utils.js', (name) => {
-          if (!name) return;
-          curProj().files[name] = '// ZENO-CODE\n';
-          openFile(name);
-          toast(`Created ${name}`);
-        });
-      });
-      document.getElementById('btn-add-proj').addEventListener('click', () => {
-        askPrompt('New Project', 'Enter project name:', 'zeno-project-2', (name) => {
-          if (!name) return;
-          store.projects[name] = { active: 'main.cpp', files: { 'main.cpp': '#include <iostream>\nusing namespace std;\n\nint main() {\n  cout << "Hello ZENO-CODE!" << endl;\n  return 0;\n}\n' } };
-          store.currentProj = name;
-          renderProjectDropdown();
-          openFile('main.cpp');
-          toast(`Created project ${name}`);
-        });
-      });
-      document.getElementById('btn-del-proj').addEventListener('click', () => {
-        if (Object.keys(store.projects).length <= 1) return toast('Cannot delete default project');
-        const old = store.currentProj;
-        delete store.projects[old];
-        store.currentProj = Object.keys(store.projects)[0];
-        renderProjectDropdown();
-        openFile(curFile());
-        toast(`Deleted ${old}`);
-      });
-      document.getElementById('btn-exp-search').addEventListener('click', () => {
-        document.getElementById('exp-search-box').classList.toggle('hidden');
-        document.getElementById('inp-exp-filter').focus();
-      });
-      document.getElementById('inp-exp-filter').addEventListener('input', e => renderExplorer(e.target.value));
-
-      // Settings Modal Controls
-      document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('click', () => { store.cfg.theme = b.dataset.themeOpt; applyConfig(); }));
-      document.querySelectorAll('[data-indent-opt]').forEach(b => b.addEventListener('click', () => { store.cfg.indent = Number(b.dataset.indentOpt); applyConfig(); }));
-      document.getElementById('rng-font-size').addEventListener('input', e => { store.cfg.fontSize = Number(e.target.value); applyConfig(); });
-      document.getElementById('btn-font-minus').addEventListener('click', () => { store.cfg.fontSize = Math.max(11, store.cfg.fontSize - 1); applyConfig(); });
-      document.getElementById('btn-font-plus').addEventListener('click', () => { store.cfg.fontSize = Math.min(22, store.cfg.fontSize + 1); applyConfig(); });
-      document.getElementById('sw-wrap').addEventListener('click', () => { store.cfg.wrap = !store.cfg.wrap; applyConfig(); });
-      document.getElementById('sw-lines').addEventListener('click', () => { store.cfg.lines = !store.cfg.lines; applyConfig(); });
-      document.getElementById('sw-intel').addEventListener('click', () => { store.cfg.intel = !store.cfg.intel; applyConfig(); });
-      document.getElementById('sw-sym').addEventListener('click', () => { store.cfg.symBar = !store.cfg.symBar; applyConfig(); });
-      document.getElementById('btn-req-storage').addEventListener('click', () => {
-        document.getElementById('lbl-storage-status').textContent = 'Status: Granted';
-        toast('Documents/ZENO-CODE/ Access Granted');
-      });
-
-      // Terminal & Modals
-      document.getElementById('btn-term-close').addEventListener('click', () => termSheet.classList.remove('open'));
-      document.getElementById('btn-term-clear').addEventListener('click', () => termOut.innerHTML = '');
-      document.getElementById('term-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const inp = document.getElementById('term-input');
-        const cmd = inp.value.trim();
-        if (!cmd) return;
-        inp.value = '';
-        logTerm(`zeno@app:~$ ${cmd}`, '#34d399');
-        if (cmd === 'clear') termOut.innerHTML = '';
-        else if (cmd === 'help') logTerm('Commands: run, ls, clear, zeno -v', '#38bdf8');
-        else if (cmd === 'ls') logTerm(Object.keys(curProj().files).join('   '), '#f8fafc');
-        else if (cmd === 'zeno -v') logTerm('ZENO-CODE Mobile IDE v2.5.0 (Offline Engine)', '#38bdf8');
-        else if (cmd === 'run') runCode();
-        else logTerm(`Unknown command: ${cmd}`, '#f87171');
-      });
-
-      document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.close).classList.remove('open')));
-      document.querySelectorAll('.modal-wrap').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
-
-      document.querySelectorAll('[data-tpl]').forEach(b => b.addEventListener('click', () => {
-        const f = b.dataset.tpl;
-        document.getElementById('modal-welcome').classList.remove('open');
-        if (!curProj().files[f]) curProj().files[f] = DEFAULT_DATA['zeno-starter'].files[f];
-        openFile(f);
-      }));
-
-      function openPalette() {
-        const m = document.getElementById('modal-palette');
-        const inp = document.getElementById('inp-palette');
-        const list = document.getElementById('palette-list');
-        const cmds = [
-          { name: '▶ Run Active File', fn: runCode },
-          { name: '💾 Save File', fn: saveNow },
-          { name: '📁 Open Explorer', fn: openDrawer },
-          { name: '💻 Open Terminal', fn: () => termSheet.classList.add('open') },
-          { name: '🌙 Switch to ZENO-CODE Dark', fn: () => { store.cfg.theme = 'dark'; applyConfig(); } },
-          { name: '☀️ Switch to Crisp Light', fn: () => { store.cfg.theme = 'light'; applyConfig(); } },
-          { name: '🌃 Switch to Tokyo Night', fn: () => { store.cfg.theme = 'tokyo'; applyConfig(); } },
-          { name: '📦 Export Project as .zip', fn: () => document.getElementById('act-dl-zip').click() }
-        ];
-        const draw = (q = '') => {
-          list.innerHTML = '';
-          cmds.filter(c => c.name.toLowerCase().includes(q.toLowerCase())).forEach(c => {
-            const b = document.createElement('button');
-            b.className = 'menu-item tap';
-            b.textContent = c.name;
-            b.onclick = () => { m.classList.remove('open'); c.fn(); };
-            list.appendChild(b);
-          });
-        };
-        inp.value = '';
-        inp.oninput = () => draw(inp.value);
-        draw();
-        m.classList.add('open');
-        setTimeout(() => inp.focus(), 80);
-      }
-
-      /* ---------- 14. INITIALIZE APP ---------- */
-      applyConfig();
-      openFile(curFile());
-    })();
-  </script>
+</main>
+
+<!-- UPDATE MODAL -->
+<div class="modal" id="upd-modal">
+  <div class="modal-box">
+    <div style="font-size:15px;font-weight:800;color:var(--cyan)">ZENO VPN v1.0 Debug</div>
+    <div style="font-size:12px;color:var(--muted);margin:8px 0 14px;line-height:1.5">
+      • Built via ZENO-CODE GitHub Actions<br>
+      • Smooth 60fps Solid Dark UI<br>
+      • Ready for Cloudflare Worker Server Push
+    </div>
+    <button class="btn-full" onclick="closeUpdate()">OK</button>
+  </div>
+</div>
+
+<nav>
+  <button class="nav-btn active" id="t-home" onclick="goTab('home')">⚡ Connect</button>
+  <button class="nav-btn" id="t-servers" onclick="goTab('servers')">🌐 Servers</button>
+  <button class="nav-btn" id="t-settings" onclick="goTab('settings')">🛡️ Logs</button>
+</nav>
+
+<script>
+let SERVERS = [
+  { id: 1, name: "SG-Reality Ultra 01", flag: "🇸🇬", type: "REALITY", ping: 34, uri: "vless://demo-sg" },
+  { id: 2, name: "KH-Direct Gaming", flag: "🇰🇭", type: "GAMING", ping: 22, uri: "vless://demo-kh" },
+  { id: 3, name: "JP-Tokyo LowPing", flag: "🇯🇵", type: "REALITY", ping: 58, uri: "vless://demo-jp" }
+];
+let selectedId = 1, connected = false, sec = 0, timerInt = null, waveData = new Array(30).fill(5);
+
+function log(m){
+  const el = document.getElementById('logs');
+  el.innerHTML += `<div>[${new Date().toLocaleTimeString()}] ${m}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+function toast(m){
+  const t = document.getElementById('toast');
+  t.textContent = m; t.style.display = 'block';
+  setTimeout(()=> t.style.display='none', 2200);
+}
+function goTab(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('v-'+name).classList.add('active');
+  document.getElementById('t-'+name).classList.add('active');
+  if(name==='servers') renderServers();
+}
+
+function renderServers(){
+  const box = document.getElementById('srv-list');
+  box.innerHTML = SERVERS.map(s => `
+    <div class="srv-item ${s.id===selectedId?'sel':''}" onclick="selectServer(${s.id})">
+      <div>
+        <div style="font-size:13px;font-weight:800">${s.flag} ${s.name} <span class="badge">${s.type}</span></div>
+        <div class="lock-tag">● XTLS-REALITY READY</div>
+      </div>
+      <div style="color:var(--cyan);font-weight:800;font-size:12px">${s.ping} ms</div>
+    </div>
+  `).join('');
+}
+
+function selectServer(id, silent){
+  selectedId = id;
+  const s = SERVERS.find(x=>x.id===id);
+  if(s){
+    document.getElementById('cur-srv').textContent = `${s.flag} ${s.name}`;
+    document.getElementById('cur-ping').textContent = `${s.ping} ms ❯`;
+    if(!silent){ renderServers(); toast("Selected: " + s.name); }
+  }
+}
+
+function pingAll(){
+  SERVERS.forEach(s => s.ping = Math.floor(20 + Math.random()*45));
+  selectServer(selectedId, true);
+  renderServers();
+  toast("Ping Updated!");
+}
+
+function addCustom(){
+  const raw = document.getElementById('vless-in').value.trim();
+  if(!raw.startsWith("vless://")) return toast("Invalid vless:// URI");
+  const name = decodeURIComponent(raw.split("#")[1] || "Custom VLESS");
+  const id = Date.now();
+  SERVERS.push({ id, name, flag: "⚡", type: "CUSTOM", ping: 39, uri: raw });
+  document.getElementById('vless-in').value = "";
+  selectServer(id);
+  log("Imported VLESS node: " + name);
+}
+
+function toggleVpn(){
+  connected = !connected;
+  const app = document.getElementById('app');
+  const dot = document.getElementById('dot');
+  if(connected){
+    app.classList.add('connected');
+    dot.classList.add('on');
+    document.getElementById('orb-lbl').textContent = "PROTECTED";
+    document.getElementById('st-txt').textContent = "CONNECTED • XRAY TUNNEL ACTIVE";
+    log("Connected to " + document.getElementById('cur-srv').textContent);
+    timerInt = setInterval(()=>{
+      sec++;
+      const h = String(Math.floor(sec/3600)).padStart(2,'0');
+      const m = String(Math.floor((sec%3600)/60)).padStart(2,'0');
+      const s = String(sec%60).padStart(2,'0');
+      document.getElementById('timer').textContent = `${h}:${m}:${s}`;
+      const d = (14 + Math.random()*26).toFixed(1);
+      const u = (4 + Math.random()*8).toFixed(1);
+      document.getElementById('dl').textContent = d + " Mbps";
+      document.getElementById('ul').textContent = u + " Mbps";
+      waveData.push(parseFloat(d)*1.5); waveData.shift();
+      drawWave();
+    }, 1000);
+  } else {
+    app.classList.remove('connected');
+    dot.classList.remove('on');
+    document.getElementById('orb-lbl').textContent = "CONNECT";
+    document.getElementById('st-txt').textContent = "DISCONNECTED • READY";
+    clearInterval(timerInt); sec = 0;
+    document.getElementById('timer').textContent = "00:00:00";
+    document.getElementById('dl').textContent = "0.0 Mbps";
+    document.getElementById('ul').textContent = "0.0 Mbps";
+    log("Disconnected.");
+  }
+}
+
+function drawWave(){
+  const c = document.getElementById('wave'), ctx = c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.strokeStyle = connected ? '#10b981' : '#00e5ff';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  waveData.forEach((v,i)=>{
+    const x = (i/(waveData.length-1))*c.width;
+    const y = c.height - Math.min(c.height-6, v);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+}
+
+function openUpdate(){ document.getElementById('upd-modal').classList.add('show'); }
+function closeUpdate(){ document.getElementById('upd-modal').classList.remove('show'); }
+
+drawWave();
+log("ZENO VPN UI initialized (60fps Solid Dark Mode).");
+</script>
 </body>
 </html>
