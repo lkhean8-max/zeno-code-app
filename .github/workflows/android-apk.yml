@@ -1,29 +1,63 @@
 name: Build Offline APK
+
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
-      - run: npm ci && npm run build
-      - run: |
-          npm init -y && npm i @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Build web bundle
+        run: npm ci && npm run build
+
+      - name: Prepare Capacitor Android project
+        run: |
+          npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "CUBE MASTER" com.zeno.cubemaster --web-dir dist
           npx cap add android
           npx cap sync android
-          cd android && ./gradlew assembleDebug
+
+      - name: Locate Android SDK & Build Debug APK
+        run: |
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Copy APK to dist folder
+        run: |
+          mkdir -p apk-out
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk-out/cube-master.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: cube-master-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: apk-out/cube-master.apk
+
+      - name: Publish APK to GitHub Release (latest)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: CUBE MASTER Latest APK
+          files: apk-out/cube-master.apk
+          make_latest: true
