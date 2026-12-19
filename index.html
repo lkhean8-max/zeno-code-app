@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050814" />
+  <title>CUBE MASTER</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+</head>
+<body>
+  <div id="loading-screen" class="loading-screen">
+    <div class="loader-cube"><span></span><span></span><span></span><span></span></div>
+    <h2>CUBE MASTER</h2>
+    <p>Offline 3D Engine</p>
+  </div>
+
+  <header class="app-header glass">
+    <div class="brand"><div class="brand-dot"></div><span>CUBE MASTER</span></div>
+    <div class="header-stats">
+      <div class="level-badge">LVL <span id="hdr-level">1</span></div>
+      <div class="xp-pill"><span id="hdr-xp">0</span> XP</div>
+    </div>
+  </header>
+
+  <main id="app-main">
+    <section id="view-dashboard" class="view active">
+      <div class="hero-card glass">
+        <div class="hero-text">
+          <span class="tag-neon">OFFLINE BUILD</span>
+          <h1>Master the 3D Cube</h1>
+          <p>3×3×3 matrix physics with zero network dependency.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" data-nav="play">Play Now</button>
+            <button class="btn btn-ghost" data-nav="learn">Learn</button>
+          </div>
+        </div>
+        <div id="dashboard-cube-preview" class="mini-cube-box"></div>
+      </div>
+
+      <div class="quick-grid">
+        <button class="stat-card glass" data-nav="play"><span class="stat-icon">🎮</span><span class="stat-title">Play Mode</span><span class="stat-sub">Scramble & Solve</span></button>
+        <button class="stat-card glass" data-nav="challenge"><span class="stat-icon">⚡</span><span class="stat-title">Challenges</span><span class="stat-sub">Phase 2</span></button>
+        <button class="stat-card glass" data-nav="timer"><span class="stat-icon">⏱️</span><span class="stat-title">Speed Timer</span><span class="stat-sub">Phase 3</span></button>
+        <button class="stat-card glass" data-nav="solver"><span class="stat-icon">🧠</span><span class="stat-title">AI Solver</span><span class="stat-sub">Phase 3</span></button>
+      </div>
+
+      <div class="section-card glass">
+        <div class="card-head"><h3>Player Statistics</h3><span class="muted" id="dash-status">Offline Save</span></div>
+        <div class="stats-row">
+          <div class="mini-stat"><strong id="stat-solves">0</strong><span>Solves</span></div>
+          <div class="mini-stat"><strong id="stat-best">--:--</strong><span>Best Time</span></div>
+          <div class="mini-stat"><strong id="stat-moves">0</strong><span>Last Moves</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-play" class="view">
+      <div class="play-hud glass">
+        <div class="hud-item"><span class="hud-label">TIME</span><span id="play-timer" class="hud-val mono">00:00.00</span></div>
+        <div class="hud-item"><span class="hud-label">MOVES</span><span id="play-moves" class="hud-val mono">0</span></div>
+        <div class="hud-item"><span class="hud-label">STATE</span><span id="play-state" class="hud-val state-solved">SOLVED</span></div>
+      </div>
+
+      <div id="cube-stage" class="cube-stage">
+        <div id="solved-banner" class="solved-banner hidden">
+          <h2>🎉 CUBE SOLVED!</h2>
+          <p>Time: <strong id="win-time">00:00.00</strong> • Moves: <strong id="win-moves">0</strong></p>
+          <button id="btn-play-again" class="btn btn-primary">Scramble Again</button>
+        </div>
+      </div>
+
+      <div class="controls-panel glass">
+        <div class="action-bar">
+          <button id="btn-scramble" class="btn btn-primary btn-sm">Scramble</button>
+          <button id="btn-undo" class="btn btn-ghost btn-sm">Undo</button>
+          <button id="btn-redo" class="btn btn-ghost btn-sm">Redo</button>
+          <button id="btn-reset" class="btn btn-danger btn-sm">Reset</button>
+        </div>
+        <div class="move-grid">
+          <button class="move-btn" data-move="U">U</button><button class="move-btn" data-move="U'">U'</button>
+          <button class="move-btn" data-move="D">D</button><button class="move-btn" data-move="D'">D'</button>
+          <button class="move-btn" data-move="L">L</button><button class="move-btn" data-move="L'">L'</button>
+          <button class="move-btn" data-move="R">R</button><button class="move-btn" data-move="R'">R'</button>
+          <button class="move-btn" data-move="F">F</button><button class="move-btn" data-move="F'">F'</button>
+          <button class="move-btn" data-move="B">B</button><button class="move-btn" data-move="B'">B'</button>
+        </div>
+        <div class="history-strip"><span class="muted">History:</span> <span id="move-history" class="mono">—</span></div>
+      </div>
+    </section>
+
+    <section id="view-learn" class="view"><div class="section-card glass"><h2>Learning Center</h2><p class="muted">9 interactive lessons coming in Phase 2.</p></div></section>
+    <section id="view-challenge" class="view"><div class="section-card glass"><h2>Challenge Mode</h2><p class="muted">Timed & move challenges coming in Phase 2.</p></div></section>
+    <section id="view-timer" class="view"><div class="section-card glass"><h2>Speedcubing Timer</h2><p class="muted">Ao5/Ao12 timer coming in Phase 3.</p></div></section>
+    <section id="view-solver" class="view"><div class="section-card glass"><h2>AI Cube Solver</h2><p class="muted">Color input & solver coming in Phase 3.</p></div></section>
+  </main>
+
+  <nav class="bottom-nav glass">
+    <button class="nav-btn active" data-nav="dashboard"><span class="nav-ico">🏠</span><span>Home</span></button>
+    <button class="nav-btn" data-nav="play"><span class="nav-ico">🧊</span><span>Play</span></button>
+    <button class="nav-btn" data-nav="learn"><span class="nav-ico">📘</span><span>Learn</span></button>
+    <button class="nav-btn" data-nav="challenge"><span class="nav-ico">🏆</span><span>Modes</span></button>
+    <button class="nav-btn" data-nav="timer"><span class="nav-ico">⏱️</span><span>Timer</span></button>
+  </nav>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
